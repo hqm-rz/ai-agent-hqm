@@ -259,6 +259,64 @@
   bubble.visible = false;
   hero.add(name, bubble);
 
+  // ===== Tema pejabat =====
+  const solid = [], neons = [];
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    let p = o; while (p && p !== hero) p = p.parent;
+    if (p) return; // baju Marzuki kekal
+    if (o.material.isMeshLambertMaterial) { o.userData.base = "#" + o.material.color.getHexString(); solid.push(o); }
+    else if (!o.material.map) neons.push(o);
+  });
+  const space = new THREE.Group(), cafe = new THREE.Group();
+  scene.add(space, cafe);
+  [-4, 3.8].forEach(x => {
+    box(1.8, 1.2, 0.02, "#050718", x, 1.8, -4.89, space);
+    for (let i = 0; i < 18; i++)
+      box(0.035, 0.035, 0.01, "#ffffff", x - 0.85 + (i * 0.47) % 1.7, 1.25 + (i * 0.29) % 1.1, -4.87, space);
+    box(1.8, 0.65, 0.02, "#9fdcff", x, 2.07, -4.89, cafe);
+    box(1.8, 0.55, 0.02, "#7cc25a", x, 1.47, -4.89, cafe);
+    [1.3, 1.5, 1.68].forEach(y => box(1.8, 0.025, 0.01, "#b5dd6a", x, y, -4.87, cafe));
+    ball(0.14, "#ffd45c", x + 0.55, 2.12, -4.87, cafe).scale.z = 0.1;
+  });
+  ball(0.42, "#3b8fe0", -3.7, 1.7, -4.85, space).scale.z = 0.1;
+  ball(0.18, "#54c27a", -3.82, 1.8, -4.8, space).scale.z = 0.1;
+  [-7, -5, -1.8, 1.8, 5.5].forEach(x => box(0.14, 3, 0.06, "#7a4a2b", x, 1.5, -4.95, cafe));
+
+  const themes = {
+    markas: { name: "Markas", bg: "#080a14", map: {} },
+    angkasa: { name: "Angkasa", bg: "#02030a", map: { "#262b40": "#8a93a8", "#2a8f86": "#5d6680",
+      "#171d38": "#c3cbdc", "#1d1838": "#aab3c8", "#39415f": "#e8edf7", "#d4af37": "#ff9f43" } },
+    kafe: { name: "Kafe Kampung", bg: "#bfe3f0", map: { "#262b40": "#c98d55", "#2a8f86": "#a86f3f",
+      "#171d38": "#f3e3bd", "#1d1838": "#e8d3a4", "#39415f": "#8a5530", "#d4af37": "#7a4a2b" } }
+  };
+  const bar = document.createElement("div");
+  bar.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+  canvas.parentElement.after(bar);
+  const buttons = {};
+  function setTheme(id) {
+    if (!themes[id]) id = "markas";
+    const th = themes[id];
+    scene.background.set(th.bg);
+    solid.forEach(o => o.material.color.set(th.map[o.userData.base] || o.userData.base));
+    neons.forEach(o => o.visible = id !== "kafe");
+    space.visible = id === "angkasa";
+    cafe.visible = id === "kafe";
+    Object.entries(buttons).forEach(([k, b]) => b.style.background = k === id ? "#e8b96f" : "#e6e9f2");
+    try { localStorage.setItem("tema", id); } catch {}
+  }
+  Object.entries(themes).forEach(([id, th]) => {
+    const b = buttons[id] = document.createElement("button");
+    b.type = "button";
+    b.textContent = th.name;
+    b.style.cssText = "border:0;border-radius:8px;padding:8px 14px;color:#1b2038;font-weight:700;cursor:pointer";
+    b.onclick = () => setTheme(id);
+    bar.appendChild(b);
+  });
+  let saved = "markas";
+  try { saved = localStorage.getItem("tema") || saved; } catch {}
+  setTheme(saved);
+
   const keys = {};
   let target = null, wave = 0, last = 0;
   const typing = e => e.target.matches("input, textarea");
