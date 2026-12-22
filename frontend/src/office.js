@@ -94,7 +94,7 @@
   }
 
   // Signboard dan papan nama
-  sign(3.4, 0.42, 0, 2.82, -4.86).write("HQM TRADING DESK");
+  sign(3.4, 0.42, 0, 2.82, -4.86).write("Roza Capital");
   [[-0.75, -3, "Marzuki"], [-3.6, 0, "Coming soon"], [3.6, 0, "Coming soon"]]
     .forEach(([x, z, n]) => sign(0.8, 0.22, x, 0.82, z + 0.57).write(n));
 
