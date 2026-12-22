@@ -5,7 +5,11 @@
   canvas.style.imageRendering = "auto";
   function resize() {
     renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 2), 3));
-    renderer.setSize(canvas.clientWidth, canvas.clientWidth * 0.625, false);
+    const w = canvas.clientWidth, h = canvas.clientHeight, aspect = w / h;
+    renderer.setSize(w, h, false);
+    const half = Math.max(8.4, 13 / aspect);
+    Object.assign(camera, { left: -half * aspect, right: half * aspect, top: half, bottom: -half });
+    camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(canvas);
   renderer.shadowMap.enabled = true;
@@ -21,7 +25,7 @@
   sun.position.set(5, 12, 8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 });
+  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
   scene.add(sun);
 
   const mat = c => new THREE.MeshLambertMaterial({ color: c });
@@ -37,14 +41,14 @@
   const tube = (a, b, h, c, x, y, z, p) => mesh(new THREE.CylinderGeometry(a, b, h, 20), c, x, y, z, p);
 
   // Bilik
-  const floor = box(12, 0.3, 10, "#23232e", 0, -0.15, 0);
+  const floor = box(18, 0.3, 14, "#23232e", 0, -0.15, 0);
   const gold = "#d4af37";
-  for (let x = -4; x <= 4; x += 2) box(0.025, 0.01, 10, "#8f7740", x, 0.006, 0);
-  for (let z = -3; z <= 3; z += 2) box(12, 0.01, 0.025, "#8f7740", 0, 0.007, z);
+  for (let x = -8; x <= 8; x += 2) box(0.025, 0.01, 14, "#8f7740", x, 0.006, 0);
+  for (let z = -5; z <= 5; z += 2) box(18, 0.01, 0.025, "#8f7740", 0, 0.007, z);
   box(4.4, 0.02, 2.8, gold, 0, 0.015, 0.8);
   box(4.2, 0.02, 2.6, "#581c2a", 0, 0.025, 0.8);
-  box(12.3, 3, 0.3, "#1b2238", -0.15, 1.5, -5.15);
-  box(0.3, 3, 10, "#4a2d20", -6.15, 1.5, 0);
+  box(18.3, 3, 0.3, "#1b2238", -0.15, 1.5, -5.15);
+  box(0.3, 3, 14, "#4a2d20", -6.15, 1.5, 0);
   // Tingkap view bandar waktu malam
   [-3.8, 3.8].forEach(x => {
     box(3.1, 2.2, 0.08, gold, x, 1.65, -4.98);
@@ -59,15 +63,22 @@
   });
   box(3.16, 1.76, 0.08, gold, 0, 1.9, -4.98);
   // Trim emas, panel dinding dan lukisan
-  box(12.3, 0.1, 0.34, gold, -0.15, 3.03, -5.15);
-  box(0.34, 0.1, 10, gold, -6.15, 3.03, 0);
-  [-4, -2, 0, 4.6].forEach(z => box(0.04, 3, 0.07, gold, -5.98, 1.5, z));
+  box(18.3, 0.1, 0.34, gold, -0.15, 3.03, -5.15);
+  box(0.34, 0.1, 14, gold, -6.15, 3.03, 0);
+  [-6, -4, -2, 0, 4.6, 6].forEach(z => box(0.04, 3, 0.07, gold, -5.98, 1.5, z));
   box(0.06, 1.3, 1.7, gold, -5.97, 1.9, 2.5);
   box(0.08, 1.14, 1.54, "#0f1830", -5.96, 1.9, 2.5);
   [0, 1, 2, 3].forEach(i => box(0.04, 0.18 + i * 0.18, 0.16, gold, -5.9, 1.5 + i * 0.09, 3 - i * 0.33));
   box(3, 1.6, 0.12, "#0a0e18", 0, 1.9, -4.95);
   [0.4, 0.7, 0.5, 0.9, 0.75, 1.1].forEach((h, i) =>
     box(0.18, h, 0.05, i % 3 === 2 ? "#ff8fa3" : "#7ee2b8", -1 + i * 0.4, 1.35 + h / 2, -4.87));
+
+  // Alihkan dinding dan hiasannya ikut saiz bilik baru
+  scene.children.forEach(o => {
+    if (!o.geometry) return;
+    if (o.position.z < -4.8) o.position.z -= 2;
+    if (o.position.x < -5.8) o.position.x -= 3;
+  });
 
   const obstacles = [];
   function desk(x, z) {
@@ -82,25 +93,42 @@
     tube(0.07, 0.25, 0.45, "#3b3f63", x, 0.22, z + 1);
     obstacles.push([x, z, 1.5, 0.85]);
   }
-  desk(0, -3); desk(-3.6, 0); desk(3.6, 0);
+  desk(0, -4.6);
+  [-4.4, 4.4].forEach(x => { desk(x, -2); desk(x, 2); });
+
+  // Meja meeting
+  tube(1.3, 1.3, 0.14, "#4a2a1d", 0, 0.85, 1.4);
+  tube(0.2, 0.55, 0.8, "#d4af37", 0, 0.4, 1.4);
+  [0, 1, 2, 3].forEach(i => {
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    tube(0.34, 0.34, 0.5, "#6e2432", Math.sin(a) * 1.7, 0.25, 1.4 + Math.cos(a) * 1.7);
+  });
+  obstacles.push([0, 1.4, 1.9, 1.9]);
+
+  // Pantry
+  box(2.4, 1, 0.8, "#4a2a1d", 6, 0.5, -6.4);
+  box(2.5, 0.08, 0.9, "#e8e4dc", 6, 1.04, -6.4);
+  box(0.6, 0.6, 0.5, "#111118", 5.4, 1.38, -6.45);
+  [6.3, 6.7].forEach(x => tube(0.11, 0.09, 0.22, "#d4af37", x, 1.19, -6.3));
+  obstacles.push([6, -6.4, 1.5, 0.8]);
 
   function plant(x, z) {
     tube(0.3, 0.22, 0.45, "#d4af37", x, 0.23, z);
     [[0, 0.75, 0], [0.22, 0.6, 0.05], [-0.2, 0.62, 0.1]].forEach(p => ball(0.28, "#2f8a5b", x + p[0], p[1], z + p[2]));
     obstacles.push([x, z, 0.4, 0.4]);
   }
-  plant(-5.3, -4.3); plant(5.3, -4.3); plant(5.3, 4.2);
+  plant(-6, -6.3); plant(8.3, -6.3); plant(8.3, 6.2); plant(-8.3, 6.2);
 
   // Sofa
-  box(0.9, 0.4, 2.4, "#1f5446", -5.3, 0.35, 2.8);
-  box(0.3, 1, 2.4, "#173f35", -5.75, 0.65, 2.8);
-  [1.55, 4.05].forEach(z => tube(0.22, 0.22, 0.9, "#173f35", -5.3, 0.62, z).rotation.z = Math.PI / 2);
-  obstacles.push([-5.3, 2.8, 0.7, 1.5]);
+  box(0.9, 0.4, 2.4, "#1f5446", -8.3, 0.35, 2.8);
+  box(0.3, 1, 2.4, "#173f35", -8.75, 0.65, 2.8);
+  [1.55, 4.05].forEach(z => tube(0.22, 0.22, 0.9, "#173f35", -8.3, 0.62, z).rotation.z = Math.PI / 2);
+  obstacles.push([-8.3, 2.8, 0.7, 1.5]);
 
   // Patung bull emas
-  box(0.9, 0.8, 0.9, "#111118", -4.9, 0.4, -3.8);
+  box(0.9, 0.8, 0.9, "#111118", -7.8, 0.4, -5.8);
   const bull = new THREE.Group();
-  bull.position.set(-4.9, 0.8, -3.8);
+  bull.position.set(-7.8, 0.8, -5.8);
   bull.rotation.y = Math.PI / 4;
   scene.add(bull);
   box(0.4, 0.38, 0.7, gold, 0, 0.42, 0, bull);
@@ -110,7 +138,7 @@
     [-0.24, 0.24].forEach(z => box(0.1, 0.28, 0.1, gold, s * 0.13, 0.14, z, bull));
   });
   bull.children.forEach(m => m.material.emissive.set("#3d2c05"));
-  obstacles.push([-4.9, -3.8, 0.7, 0.7]);
+  obstacles.push([-7.8, -5.8, 0.7, 0.7]);
   [[-4.6, 2.8, "#ffb45c"], [0, -3.5, "#6fd8ff"], [4, 1, "#ffd28a"]].forEach(([x, z, c]) => {
     const l = new THREE.PointLight(c, 0.45, 7);
     l.position.set(x, 2.2, z);
@@ -119,7 +147,7 @@
 
   // Kucing pejabat
   const cat = new THREE.Group();
-  cat.position.set(2.8, 0, 3.2);
+  cat.position.set(3, 0, 5);
   scene.add(cat);
   ball(0.34, "#ffb35c", 0, 0.28, 0, cat).scale.set(1, 0.8, 1.3);
   ball(0.27, "#ffb35c", 0, 0.58, 0.32, cat);
@@ -132,7 +160,7 @@
 
   // Tuan Penasihat (chibi)
   const hero = new THREE.Group();
-  hero.position.set(0, 0, 0.8);
+  hero.position.set(0, 0, -1.5);
   scene.add(hero);
   const legs = [-0.17, 0.17].map(x => tube(0.12, 0.12, 0.4, "#3b3f63", x, 0.2, 0, hero));
   tube(0.27, 0.4, 0.65, "#1d2a52", 0, 0.7, 0, hero);
@@ -199,7 +227,7 @@
     if (hit) target = hit.point.setY(0);
   });
 
-  const free = (x, z) => Math.abs(x) < 5.5 && Math.abs(z) < 4.5 &&
+  const free = (x, z) => Math.abs(x) < 8.5 && Math.abs(z) < 6.5 &&
     !obstacles.some(o => Math.abs(x - o[0]) < o[2] && Math.abs(z - o[1]) < o[3]);
 
   function frame(now) {
