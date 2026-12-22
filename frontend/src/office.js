@@ -13,15 +13,15 @@
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#2b3152");
-  const camera = new THREE.OrthographicCamera(-9.6, 9.6, 6, -6, 0.1, 100);
-  camera.position.set(12, 11, 12);
-  camera.lookAt(0, 0.8, 0);
+  const camera = new THREE.OrthographicCamera(-10.4, 10.4, 6.5, -6.5, 0.1, 100);
+  camera.position.set(10, 11, 12);
+  camera.lookAt(-2, 0.8, 0);
   scene.add(new THREE.HemisphereLight("#ffffff", "#b89bb0", 0.75));
   const sun = new THREE.DirectionalLight("#fff1dc", 0.55);
   sun.position.set(5, 12, 8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 });
+  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
   scene.add(sun);
 
   const mat = c => new THREE.MeshLambertMaterial({ color: c });
@@ -37,10 +37,10 @@
   const tube = (a, b, h, c, x, y, z, p) => mesh(new THREE.CylinderGeometry(a, b, h, 20), c, x, y, z, p);
 
   // Bilik
-  const floor = box(12, 0.3, 10, "#e7b98a", 0, -0.15, 0);
-  for (let x = -5; x < 6; x++) box(0.03, 0.01, 10, "#d6a575", x, 0.006, 0);
-  box(12.3, 3, 0.3, "#c9d6f5", -0.15, 1.5, -5.15);
-  box(0.3, 3, 10, "#f6d3dc", -6.15, 1.5, 0);
+  const floor = box(16, 0.3, 10, "#e7b98a", -2, -0.15, 0);
+  for (let x = -9; x < 6; x++) box(0.03, 0.01, 10, "#d6a575", x, 0.006, 0);
+  box(16.3, 3, 0.3, "#c9d6f5", -2.15, 1.5, -5.15);
+  box(0.3, 3, 10, "#f6d3dc", -10.15, 1.5, 0);
   // Tingkap dan papan chart
   [-4, 3.8].forEach(x => { box(2, 1.4, 0.1, "#ffffff", x, 1.8, -4.97); box(1.8, 1.2, 0.12, "#8fd3ff", x, 1.8, -4.96); });
   box(3, 1.6, 0.12, "#3b3f63", 0, 1.9, -4.95);
@@ -67,13 +67,91 @@
     [[0, 0.75, 0], [0.22, 0.6, 0.05], [-0.2, 0.62, 0.1]].forEach(p => ball(0.28, "#66c48a", x + p[0], p[1], z + p[2]));
     obstacles.push([x, z, 0.4, 0.4]);
   }
-  plant(-5.3, -4.3); plant(5.3, -4.3); plant(5.3, 4.2);
+  plant(-9.3, -4.3); plant(5.3, -4.3); plant(5.3, 4.2);
 
   // Sofa
-  box(0.9, 0.4, 2.4, "#b9a4f0", -5.3, 0.35, 2.8);
-  box(0.3, 1, 2.4, "#a58ee8", -5.75, 0.65, 2.8);
-  [1.55, 4.05].forEach(z => tube(0.22, 0.22, 0.9, "#a58ee8", -5.3, 0.62, z).rotation.z = Math.PI / 2);
-  obstacles.push([-5.3, 2.8, 0.7, 1.5]);
+  box(0.9, 0.4, 2.4, "#b9a4f0", -9.3, 0.35, 2.8);
+  box(0.3, 1, 2.4, "#a58ee8", -9.75, 0.65, 2.8);
+  [1.55, 4.05].forEach(z => tube(0.22, 0.22, 0.9, "#a58ee8", -9.3, 0.62, z).rotation.z = Math.PI / 2);
+  obstacles.push([-9.3, 2.8, 0.7, 1.5]);
+
+  function sign(w, h, x, y, z, bg = "#1d2442", color = "#f2cd6b") {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = Math.round(512 * h / w);
+    const g = c.getContext("2d"), tex = new THREE.CanvasTexture(c);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+    m.position.set(x, y, z);
+    scene.add(m);
+    const write = (...lines) => {
+      g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle";
+      const size = Math.min(c.height / lines.length * 0.62, 56);
+      g.font = `bold ${size}px sans-serif`;
+      lines.forEach((t, i) => g.fillText(t, 256, c.height * (i + 0.5) / lines.length, 490));
+      tex.needsUpdate = true;
+    };
+    return { m, write };
+  }
+
+  // Signboard dan papan nama
+  sign(3.4, 0.42, 0, 2.82, -4.86).write("HQM TRADING DESK");
+  [[-0.75, -3, "Marzuki"], [-3.6, 0, "Coming soon"], [3.6, 0, "Coming soon"]]
+    .forEach(([x, z, n]) => sign(0.8, 0.22, x, 0.82, z + 0.57).write(n));
+
+  // Partition kaca
+  function glass(w, h, d, x, z) {
+    const m = box(w, h, d, "#bfe8ff", x, h / 2, z);
+    m.material.transparent = true;
+    m.material.opacity = 0.28;
+    m.castShadow = false;
+    box(w + 0.04, 0.06, d + 0.04, "#d4af37", x, h, z);
+    obstacles.push([x, z, w / 2 + 0.15, d / 2 + 0.15]);
+  }
+  [-1.6, 1.6].forEach(x => glass(0.08, 1.2, 1.7, x, -3));
+  [-3.6, 3.6].forEach(x => glass(2.6, 1.1, 0.08, x, -0.9));
+
+  // Bilik CEO
+  glass(0.1, 1.8, 2.6, -6, -3.7);
+  glass(4, 1.8, 0.1, -8, -1);
+  box(3.4, 0.02, 2.8, "#7a2638", -8, 0.015, -3);
+  box(2.4, 0.18, 1.1, "#5a3322", -8, 0.9, -3.1);
+  box(2.2, 0.8, 0.9, "#4a2a1d", -8, 0.4, -3.1);
+  box(0.9, 1.5, 0.22, "#22222c", -8, 1.05, -4.3);
+  box(0.8, 0.18, 0.7, "#22222c", -8, 0.6, -4);
+  box(0.8, 0.5, 0.07, "#22222c", -8.5, 1.3, -3.2);
+  sign(0.9, 0.3, -7.6, 0.6, -2.63).write("CEO");
+  obstacles.push([-8, -3.5, 1.4, 1.1]);
+
+  // Jam, papan news, rak fail, water dispenser, bekas makan kucing
+  const clock = sign(1.2, 0.5, -9.98, 2.4, 0.2, "#111118", "#7ee2b8");
+  const tick = () => clock.write(new Date().toLocaleTimeString("en-GB",
+    { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit" }));
+  const board = sign(3, 1.2, -9.98, 2, 2.8);
+  clock.m.rotation.y = board.m.rotation.y = Math.PI / 2;
+  async function loadBoard() {
+    try {
+      const res = await fetch("/api/news"), data = await res.json();
+      if (!res.ok) throw new Error();
+      const zone = { timeZone: "Asia/Kuala_Lumpur" };
+      const today = new Date().toLocaleDateString("en-CA", zone);
+      const high = data.filter(e => e.impact === "High" &&
+        new Date(e.date).toLocaleDateString("en-CA", zone) === today);
+      const next = high.filter(e => new Date(e.date) > new Date())
+        .sort((a, b) => new Date(a.date) - new Date(b.date))[0];
+      board.write("HIGH IMPACT HARI NI: " + high.length, next
+        ? "Seterusnya " + new Date(next.date).toLocaleTimeString("en-GB", { ...zone, hour: "2-digit", minute: "2-digit" }) + " " + next.country
+        : "Tiada lagi selepas ini");
+    } catch { board.write("News tak dapat diambil"); }
+  }
+  tick(); loadBoard();
+  setInterval(tick, 15000);
+  setInterval(loadBoard, 600000);
+  box(1, 1.5, 0.5, "#8b93b5", -5.3, 0.75, -4.7);
+  [0.4, 0.8, 1.2].forEach(y => box(0.8, 0.04, 0.05, "#3b3f63", -5.3, y, -4.43));
+  box(0.5, 1, 0.5, "#ffffff", 5.5, 0.5, -2.2);
+  tube(0.22, 0.22, 0.45, "#8fd3ff", 5.5, 1.22, -2.2);
+  ["#ff8fa3", "#8fd3ff"].forEach((c, i) => tube(0.18, 0.22, 0.1, c, -4.8 + i * 0.5, 0.05, 4.4));
+  obstacles.push([-5.3, -4.7, 0.6, 0.4], [5.5, -2.2, 0.4, 0.4]);
 
   // Dua kucing pejabat: oren dan calico
   function makeCat(base, spots, x, z) {
@@ -184,7 +262,7 @@
     if (hit) target = hit.point.setY(0);
   });
 
-  const free = (x, z) => Math.abs(x) < 5.5 && Math.abs(z) < 4.5 &&
+  const free = (x, z) => x > -9.5 && x < 5.5 && Math.abs(z) < 4.5 &&
     !obstacles.some(o => Math.abs(x - o[0]) < o[2] && Math.abs(z - o[1]) < o[3]);
 
   // Monitor Marzuki menyala (chart hiasan, bukan harga sebenar)
@@ -281,7 +359,7 @@
       c.tail.rotation.z = Math.sin(t * 2 + n * 2) * 0.4;
       const p = c.g.position;
       if (!c.goal && t > c.wait) {
-        const x = Math.random() * 10 - 5, z = Math.random() * 8 - 4;
+        const x = Math.random() * 14 - 9, z = Math.random() * 8 - 4;
         let ok = true;
         for (let i = 1; i <= 60 && ok; i++) ok = free(p.x + (x - p.x) * i / 60, p.z + (z - p.z) * i / 60);
         if (ok) c.goal = { x, z };
