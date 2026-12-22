@@ -1,8 +1,13 @@
 (() => {
   const canvas = document.getElementById("office");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setSize(960, 600, false);
+  // Render ikut saiz sebenar di skrin, sekurang-kurangnya 2x supaya tajam
+  canvas.style.imageRendering = "auto";
+  function resize() {
+    renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 2), 3));
+    renderer.setSize(canvas.clientWidth, canvas.clientWidth * 0.625, false);
+  }
+  new ResizeObserver(resize).observe(canvas);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
