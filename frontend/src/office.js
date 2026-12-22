@@ -88,7 +88,7 @@
   const tail = tube(0.06, 0.08, 0.6, "#ffb35c", 0, 0.55, -0.45, cat);
   tail.rotation.x = -0.6;
 
-  // Reporter (chibi)
+  // Marzuki (chibi)
   const hero = new THREE.Group();
   hero.position.set(0, 0, 0.8);
   scene.add(hero);
@@ -124,7 +124,7 @@
     s.scale.set(width, width * 112 / 512, 1);
     return s;
   }
-  const name = label("Reporter", "#ffe3a3", 2);
+  const name = label("Marzuki", "#ffe3a3", 2);
   name.position.y = 2.55;
   const bubble = label("Hai, boss!", "#ffffff", 1.8);
   bubble.position.y = 3.1;
@@ -160,7 +160,7 @@
   const free = (x, z) => Math.abs(x) < 5.5 && Math.abs(z) < 4.5 &&
     !obstacles.some(o => Math.abs(x - o[0]) < o[2] && Math.abs(z - o[1]) < o[3]);
 
-  // Monitor Reporter menyala (chart hiasan, bukan harga sebenar)
+  // Monitor Marzuki menyala (chart hiasan, bukan harga sebenar)
   const sc = document.createElement("canvas");
   sc.width = 162; sc.height = 92;
   const g = sc.getContext("2d"), tex = new THREE.CanvasTexture(sc);
