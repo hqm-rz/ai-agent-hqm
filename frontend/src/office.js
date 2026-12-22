@@ -230,16 +230,33 @@
   const free = (x, z) => Math.abs(x) < 8.5 && Math.abs(z) < 6.5 &&
     !obstacles.some(o => Math.abs(x - o[0]) < o[2] && Math.abs(z - o[1]) < o[3]);
 
+  // Jalan sendiri: pilih tempat rawak yang laluannya tak terhalang
+  let nextWalk = 3000;
+  function pickSpot() {
+    const p = hero.position;
+    for (let n = 0; n < 30; n++) {
+      const x = Math.random() * 16 - 8, z = Math.random() * 12 - 6;
+      let ok = true;
+      for (let i = 1; i <= 80 && ok; i++)
+        ok = free(p.x + (x - p.x) * i / 80, p.z + (z - p.z) * i / 80);
+      if (ok) return new THREE.Vector3(x, 0, z);
+    }
+    return null;
+  }
+
   function frame(now) {
     const dt = Math.min((now - last) / 1000 || 0, 0.05), t = now / 1000;
     last = now;
     const right = !!(keys.KeyD || keys.ArrowRight) - !!(keys.KeyA || keys.ArrowLeft);
     const down = !!(keys.KeyS || keys.ArrowDown) - !!(keys.KeyW || keys.ArrowUp);
+    if (right || down) nextWalk = now + 8000; // kau tengah kawal, dia tunggu
+    else if (!target && wave === 0 && now > nextWalk) target = pickSpot();
     let dx = right + down, dz = down - right;
     if (target) { dx = target.x - hero.position.x; dz = target.z - hero.position.z; }
     const dist = Math.hypot(dx, dz);
     let moving = dist > 0.08;
     if (moving) {
+      nextWalk = Math.max(nextWalk, now + 2000 + Math.random() * 3000);
       const step = 3 * dt / dist;
       const nx = hero.position.x + dx * step, nz = hero.position.z + dz * step;
       if (free(nx, nz)) hero.position.set(nx, 0, nz);
