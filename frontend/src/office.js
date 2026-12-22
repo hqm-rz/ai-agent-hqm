@@ -75,28 +75,46 @@
   [1.55, 4.05].forEach(z => tube(0.22, 0.22, 0.9, "#a58ee8", -5.3, 0.62, z).rotation.z = Math.PI / 2);
   obstacles.push([-5.3, 2.8, 0.7, 1.5]);
 
-  // Kucing pejabat
-  const cat = new THREE.Group();
-  cat.position.set(2.8, 0, 3.2);
-  scene.add(cat);
-  ball(0.34, "#ffb35c", 0, 0.28, 0, cat).scale.set(1, 0.8, 1.3);
-  ball(0.27, "#ffb35c", 0, 0.58, 0.32, cat);
-  [-0.15, 0.15].forEach(x => {
-    mesh(new THREE.ConeGeometry(0.1, 0.18, 4), "#ffb35c", x, 0.85, 0.32, cat);
-    ball(0.035, "#2b2b3a", x * 0.7, 0.62, 0.57, cat);
-  });
-  const tail = tube(0.06, 0.08, 0.6, "#ffb35c", 0, 0.55, -0.45, cat);
-  tail.rotation.x = -0.6;
+  // Dua kucing pejabat: oren dan calico
+  function makeCat(base, spots, x, z) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    scene.add(g);
+    ball(0.32, base, 0, 0.34, 0, g).scale.set(1, 0.8, 1.3);
+    ball(0.27, base, 0, 0.64, 0.32, g);
+    [-0.15, 0.15].forEach((ex, i) => {
+      mesh(new THREE.ConeGeometry(0.1, 0.18, 4), spots[i] || base, ex, 0.91, 0.32, g);
+      ball(0.035, "#2b2b3a", ex * 0.7, 0.68, 0.57, g);
+    });
+    ball(0.035, "#ff8fa3", 0, 0.6, 0.59, g);
+    if (spots.length) {
+      ball(0.19, spots[0], 0.13, 0.47, 0.1, g).scale.set(1, 0.7, 1.1);
+      ball(0.19, spots[1], -0.14, 0.45, -0.18, g).scale.set(1, 0.7, 1.1);
+      ball(0.13, spots[0], 0.13, 0.78, 0.37, g);
+      ball(0.13, spots[1], -0.14, 0.76, 0.34, g);
+    }
+    const legs = [[-0.17, 0.2], [0.17, 0.2], [-0.17, -0.22], [0.17, -0.22]]
+      .map(([lx, lz]) => tube(0.065, 0.065, 0.2, base, lx, 0.1, lz, g));
+    const tail = tube(0.06, 0.08, 0.6, spots[1] || base, 0, 0.62, -0.45, g);
+    tail.rotation.x = -0.6;
+    return { g, legs, tail, goal: null, wait: 0 };
+  }
+  const cats = [
+    makeCat("#ffa342", [], 2.8, 3.2),
+    makeCat("#fff7ec", ["#f29a38", "#35303a"], -2.5, 3)
+  ];
 
   // Marzuki (chibi)
   const hero = new THREE.Group();
   hero.position.set(0, 0, 0.8);
   scene.add(hero);
   const legs = [-0.17, 0.17].map(x => tube(0.12, 0.12, 0.4, "#3b3f63", x, 0.2, 0, hero));
-  tube(0.27, 0.4, 0.65, "#4f7cff", 0, 0.7, 0, hero);
-  box(0.09, 0.4, 0.05, "#ffd166", 0, 0.75, 0.34, hero);
+  tube(0.27, 0.4, 0.65, "#1f2a4a", 0, 0.7, 0, hero);
+  box(0.22, 0.46, 0.05, "#ffffff", 0, 0.77, 0.31, hero).rotation.x = -0.2;
+  box(0.08, 0.36, 0.05, "#b3263e", 0, 0.74, 0.345, hero).rotation.x = -0.2;
+  [-1, 1].forEach(k => box(0.11, 0.07, 0.07, "#ffffff", k * 0.09, 1.0, 0.27, hero).rotation.z = k * 0.5);
   const arms = [-1, 1].map(s => {
-    const a = tube(0.09, 0.09, 0.5, "#4f7cff", s * 0.4, 0.75, 0, hero);
+    const a = tube(0.09, 0.09, 0.5, "#1f2a4a", s * 0.4, 0.75, 0, hero);
     a.rotation.z = s * 0.45;
     return a;
   });
@@ -104,7 +122,16 @@
   head.position.y = 1.55;
   hero.add(head);
   ball(0.6, "#ffd9bd", 0, 0, 0, head);
-  mesh(new THREE.SphereGeometry(0.64, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), "#4a3040", 0, 0.03, -0.04, head).rotation.x = -0.25;
+  mesh(new THREE.SphereGeometry(0.64, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), "#1d1a22", 0, 0.03, -0.04, head).rotation.x = -0.35;
+  const quiff = ball(0.3, "#1d1a22", 0.06, 0.55, 0.2, head);
+  quiff.scale.set(1.5, 0.7, 1.1);
+  quiff.rotation.z = -0.25;
+  ball(0.2, "#1d1a22", 0.3, 0.55, 0.3, head).scale.set(1.2, 0.8, 1);
+  [-1, 1].forEach(k => {
+    mesh(new THREE.TorusGeometry(0.135, 0.02, 8, 24), "#111118", k * 0.2, -0.02, 0.66, head);
+    box(0.025, 0.025, 0.56, "#111118", k * 0.47, 0, 0.42, head).rotation.y = -k * 0.45;
+  });
+  box(0.13, 0.025, 0.025, "#111118", 0, 0, 0.66, head);
   [-0.2, 0.2].forEach(x => {
     ball(0.085, "#2b2b3a", x, -0.02, 0.56, head);
     ball(0.028, "#ffffff", x + 0.03, 0.02, 0.64, head);
@@ -250,7 +277,28 @@
     });
     if (wave > 0) arms[1].rotation.z = 2.4 + Math.sin(t * 14) * 0.3;
     head.position.y = 1.55 + Math.sin(t * 2.5) * 0.03;
-    tail.rotation.z = Math.sin(t * 2) * 0.4;
+    cats.forEach((c, n) => {
+      c.tail.rotation.z = Math.sin(t * 2 + n * 2) * 0.4;
+      const p = c.g.position;
+      if (!c.goal && t > c.wait) {
+        const x = Math.random() * 10 - 5, z = Math.random() * 8 - 4;
+        let ok = true;
+        for (let i = 1; i <= 60 && ok; i++) ok = free(p.x + (x - p.x) * i / 60, p.z + (z - p.z) * i / 60);
+        if (ok) c.goal = { x, z };
+      }
+      let walking = false;
+      if (c.goal) {
+        const cx = c.goal.x - p.x, cz = c.goal.z - p.z, d = Math.hypot(cx, cz);
+        if (d < 0.05) { c.goal = null; c.wait = t + 1 + Math.random() * 4; }
+        else {
+          const step = Math.min(d, 0.9 * dt) / d;
+          p.x += cx * step; p.z += cz * step;
+          c.g.rotation.y = Math.atan2(cx, cz);
+          walking = true;
+        }
+      }
+      c.legs.forEach((l, i) => l.position.y = 0.1 + (walking ? Math.max(0, Math.sin(t * 10 + (i % 3 ? Math.PI : 0))) * 0.07 : 0));
+    });
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
