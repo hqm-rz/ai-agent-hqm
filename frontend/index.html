@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Roza Capital HQ</title>
+  <title>Trading Intelligence HQ</title>
   <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
@@ -38,7 +38,7 @@
         </div>
 
         <div class="legend">
-          <span><i class="legend-dot advisor"></i> Tuan Penasihat</span>
+          <span><i class="legend-dot advisor"></i> Reporter</span>
           <span><i class="legend-dot vacant"></i> Staff akan datang</span>
           <span class="legend-note">Karakter boleh idle, berjalan dan dipilih.</span>
         </div>
@@ -54,8 +54,8 @@
             <span class="count-badge">01 / 03</span>
           </div>
           <button class="staff-row selected" id="advisorSelect">
-            <span class="avatar advisor-avatar">TP</span>
-            <span class="staff-info"><strong>Tuan Penasihat</strong><small>Chief Market Strategist</small></span>
+            <span class="avatar advisor-avatar">RP</span>
+            <span class="staff-info"><strong>Reporter</strong><small>Market Researcher</small></span>
             <span class="status-dot"></span>
           </button>
           <div class="staff-row muted">
@@ -73,11 +73,11 @@
         <section class="panel-card profile-card">
           <div class="eyebrow">SELECTED PERSONNEL</div>
           <div class="profile-head">
-            <div class="profile-avatar">TP</div>
-            <div><h3>Tuan Penasihat</h3><p>Chief Market Strategist</p></div>
+            <div class="profile-avatar">RP</div>
+            <div><h3>Reporter</h3><p>Market Researcher</p></div>
           </div>
           <div class="profile-status"><span class="status-dot"></span> Available <span class="status-divider">·</span> On-demand</div>
-          <p class="profile-description">Research macro, fundamental dan market sentiment untuk indices serta Gold. Tidak menyediakan entry, SL atau TP.</p>
+          <p class="profile-description">Lapor news kalendar ekonomi hari ini: High, Medium dan Low impact.</p>
           <button class="primary-button" id="openChat">Open conversation <span>↗</span></button>
         </section>
 
@@ -100,8 +100,8 @@
     <section class="chat-modal" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
       <header class="chat-header">
         <div class="chat-person">
-          <div class="chat-avatar">TP</div>
-          <div><div class="eyebrow">CHIEF MARKET STRATEGIST</div><h2 id="chatTitle">Tuan Penasihat</h2><div class="chat-presence"><i></i> Available · On-demand</div></div>
+          <div class="chat-avatar">RP</div>
+          <div><div class="eyebrow">MARKET RESEARCHER</div><h2 id="chatTitle">Reporter</h2><div class="chat-presence"><i></i> Available · On-demand</div></div>
         </div>
         <button class="close-button" id="closeChat" aria-label="Tutup chat">×</button>
       </header>
@@ -109,18 +109,17 @@
         <span>MARKET COVERAGE</span><strong>US100 · US500 · US30 · DE40 · XAUUSD</strong>
       </div>
       <div class="messages" id="messages">
-        <div class="message assistant"><div class="message-label">TUAN PENASIHAT</div><p>Salam. Saya Tuan Penasihat. Saya sedia membantu research macro, fundamental dan market sentiment. Apa yang ingin anda semak?</p><time>Just now</time></div>
+        <div class="message assistant"><div class="message-label">REPORTER</div><p>Salam boss. Saya Reporter. Tekan butang di bawah untuk laporan news hari ini.</p><time>Just now</time></div>
       </div>
       <div class="quick-prompts">
-        <button data-prompt="Berikan market outlook sekarang.">Market outlook</button>
-        <button data-prompt="Apa faktor utama yang mempengaruhi Nasdaq?">Nasdaq drivers</button>
-        <button data-prompt="Semak fundamental bias Gold.">Gold bias</button>
+        <button data-prompt="News hari ni apa?">Semua news</button>
+        <button data-prompt="News high impact hari ni?">High impact</button>
       </div>
       <form class="composer" id="chatForm">
-        <input id="chatInput" type="text" placeholder="Tanya Tuan Penasihat..." autocomplete="off">
+        <input id="chatInput" type="text" placeholder="Tanya news hari ni..." autocomplete="off">
         <button type="submit" aria-label="Hantar mesej">➤</button>
       </form>
-      <div class="demo-warning">DEMO MODE · Balasan ini simulasi UI, belum disambungkan kepada AI atau live market data.</div>
+      <div class="demo-warning">News dari ForexFactory. Belum disambungkan kepada AI.</div>
     </section>
   </div>
 
