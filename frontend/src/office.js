@@ -153,7 +153,7 @@
   ["#ff8fa3", "#8fd3ff"].forEach((c, i) => tube(0.18, 0.22, 0.1, c, -4.8 + i * 0.5, 0.05, 4.4));
   obstacles.push([-5.3, -4.7, 0.6, 0.4], [5.5, -2.2, 0.4, 0.4]);
 
-  // Neon, meja hologram dan percikan petir
+  // Neon dan meja hologram
   function neon(w, h, d, c, x, y, z, parent = scene) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c }));
     m.position.set(x, y, z);
@@ -172,9 +172,6 @@
   holo.position.set(0, 1.35, 2.4);
   scene.add(holo);
   obstacles.push([0, 2.4, 1.2, 1.2]);
-  const sparks = new THREE.Group();
-  hero.add(sparks);
-  for (let i = 0; i < 10; i++) neon(0.05, 0.3, 0.05, "#fff27a", 0, 0, 0, sparks);
 
   // Dua kucing pejabat: oren dan calico
   function makeCat(base, spots, x, z) {
@@ -404,12 +401,6 @@
       c.legs.forEach((l, i) => l.position.y = 0.1 + (walking ? Math.max(0, Math.sin(t * 10 + (i % 3 ? Math.PI : 0))) * 0.07 : 0));
     });
     holo.rotation.y = t * 0.6;
-    sparks.visible = wave > 0;
-    sparks.children.forEach((k, i) => {
-      const a = i * 0.628 + t * 3;
-      k.position.set(Math.cos(a) * 0.85, 0.4 + ((t * 2 + i * 0.37) % 1.8), Math.sin(a) * 0.85);
-      k.rotation.z = Math.sin(t * 25 + i) * 0.9;
-    });
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
