@@ -5,7 +5,7 @@
   const activityList = document.getElementById("activityList");
   let activityCount = 1;
 
-  function openChat(){backdrop.classList.remove("hidden");setTimeout(()=>input.focus(),50);addActivity("Tuan Penasihat selected","Conversation window opened");}
+  function openChat(){backdrop.classList.remove("hidden");setTimeout(()=>input.focus(),50);addActivity("Reporter selected","Conversation window opened");}
   function closeChat(){backdrop.classList.add("hidden");}
   document.getElementById("openChat").addEventListener("click",openChat);
   document.getElementById("advisorSelect").addEventListener("click",openChat);
@@ -24,22 +24,38 @@
   }
   function addMessage(text,role){
     const el=document.createElement("div");el.className=`message ${role}`;
-    const label=document.createElement("div");label.className="message-label";label.textContent=role==="user"?"HEAD TRADER":"TUAN PENASIHAT";
-    const p=document.createElement("p");p.textContent=text;
+    const label=document.createElement("div");label.className="message-label";label.textContent=role==="user"?"HEAD TRADER":"REPORTER";
+    const p=document.createElement("p");p.textContent=text;p.style.whiteSpace="pre-line";
     const time=document.createElement("time");time.textContent="Just now";
     el.append(label,p,time);messages.append(el);messages.scrollTop=messages.scrollHeight;
   }
-  function demoReply(question){
+  async function reply(question){
     const q=question.toLowerCase();
-    if(q.includes("nasdaq"))return "Baik. Untuk menilai Nasdaq, saya akan semak keadaan Treasury yields, DXY, jangkaan kadar Fed, earnings sektor teknologi dan sentimen risk appetite. Dalam prototype ini saya belum mempunyai akses kepada data live, jadi saya tidak akan mereka-reka bias semasa. Sambungan AI dan sumber data akan dibina pada fasa seterusnya.";
-    if(q.includes("gold"))return "Untuk Gold, faktor utama yang perlu dinilai ialah real yields, USD, jangkaan kadar faedah, pembelian bank pusat dan risiko geopolitik. Saya belum disambungkan kepada live market data, jadi ini ialah rangka research dan bukannya bias semasa.";
-    if(q.includes("outlook")||q.includes("market"))return "Saya akan mulakan dengan macroeconomic conditions, kemudian fundamental developments dan market sentiment. Selepas data semasa disahkan, saya akan klasifikasikan US100, US500, US30, DE40 dan XAUUSD sebagai Bullish, Bearish atau Neutral berserta confidence. Buat masa ini, sambungan live research belum diaktifkan.";
-    return "Arahan diterima. Dalam versi penuh, saya akan menyelidik soalan ini menggunakan sumber ekonomi dan berita yang boleh disahkan, kemudian membezakan fakta, interpretasi dan risiko. Buat masa ini chat ini masih simulasi frontend dan belum memanggil model AI.";
+    if(!/news|berita|high|medium|low|impact/.test(q))return 'Buat masa ni saya cuma lapor news. Cuba tanya "news hari ni apa?"';
+    const res=await fetch("/api/news"),data=await res.json();
+    if(!res.ok)throw new Error(data.error);
+    const zone="Asia/Kuala_Lumpur";
+    const day=d=>d.toLocaleDateString("en-CA",{timeZone:zone});
+    const today=data.filter(e=>day(new Date(e.date))===day(new Date())).sort((x,y)=>new Date(x.date)-new Date(y.date));
+    const asked=["High","Medium","Low"].filter(k=>new RegExp("\\b"+k+"\\b","i").test(q));
+    const groups=asked.length?asked:["High","Medium","Low","Holiday"];
+    let out="News hari ni (waktu Malaysia):";
+    for(const g of groups){
+      const list=today.filter(e=>e.impact===g);
+      if(g==="Holiday"&&!list.length)continue;
+      out+="\n\n"+(g==="Holiday"?"CUTI BANK":g.toUpperCase()+" IMPACT")+" ("+list.length+")";
+      if(!list.length)out+="\nTiada.";
+      for(const e of list){
+        out+="\n"+new Date(e.date).toLocaleTimeString("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit"})+"  "+e.country+"  "+e.title;
+      }
+    }
+    return out;
   }
-  function send(text){
+  async function send(text){
     const clean=text.trim();if(!clean)return;
-    addMessage(clean,"user");input.value="";addActivity("Research request received",clean.slice(0,42));
-    setTimeout(()=>{addMessage(demoReply(clean),"assistant");addActivity("Demo response generated","Local simulation · No live data");},450);
+    addMessage(clean,"user");input.value="";addActivity("Permintaan diterima",clean.slice(0,42));
+    try{addMessage(await reply(clean),"assistant");addActivity("Reporter balas","Siap");}
+    catch(err){addMessage("Tak dapat ambil news ("+err.message+"). Cuba lagi sekejap.","assistant");}
   }
   document.getElementById("chatForm").addEventListener("submit",e=>{e.preventDefault();send(input.value);});
   document.querySelectorAll(".quick-prompts button").forEach(b=>b.addEventListener("click",()=>send(b.dataset.prompt)));
