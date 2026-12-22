@@ -12,7 +12,7 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#2b3152");
+  scene.background = new THREE.Color("#080a14");
   const camera = new THREE.OrthographicCamera(-10.4, 10.4, 6.5, -6.5, 0.1, 100);
   camera.position.set(10, 11, 12);
   camera.lookAt(-2, 0.8, 0);
@@ -37,10 +37,10 @@
   const tube = (a, b, h, c, x, y, z, p) => mesh(new THREE.CylinderGeometry(a, b, h, 20), c, x, y, z, p);
 
   // Bilik
-  const floor = box(16, 0.3, 10, "#e7b98a", -2, -0.15, 0);
-  for (let x = -9; x < 6; x++) box(0.03, 0.01, 10, "#d6a575", x, 0.006, 0);
-  box(16.3, 3, 0.3, "#c9d6f5", -2.15, 1.5, -5.15);
-  box(0.3, 3, 10, "#f6d3dc", -10.15, 1.5, 0);
+  const floor = box(16, 0.3, 10, "#262b40", -2, -0.15, 0);
+  for (let x = -9; x < 6; x++) box(0.03, 0.01, 10, "#2a8f86", x, 0.006, 0);
+  box(16.3, 3, 0.3, "#171d38", -2.15, 1.5, -5.15);
+  box(0.3, 3, 10, "#1d1838", -10.15, 1.5, 0);
   // Tingkap dan papan chart
   [-4, 3.8].forEach(x => { box(2, 1.4, 0.1, "#ffffff", x, 1.8, -4.97); box(1.8, 1.2, 0.12, "#8fd3ff", x, 1.8, -4.96); });
   box(3, 1.6, 0.12, "#3b3f63", 0, 1.9, -4.95);
@@ -49,8 +49,8 @@
 
   const obstacles = [];
   function desk(x, z) {
-    box(2.4, 0.16, 1.1, "#c98963", x, 0.85, z);
-    [-1.05, 1.05].forEach(dx => [-0.4, 0.4].forEach(dz => tube(0.08, 0.06, 0.8, "#8d5b4c", x + dx, 0.4, z + dz)));
+    box(2.4, 0.16, 1.1, "#39415f", x, 0.85, z);
+    [-1.05, 1.05].forEach(dx => [-0.4, 0.4].forEach(dz => tube(0.08, 0.06, 0.8, "#d4af37", x + dx, 0.4, z + dz)));
     box(0.95, 0.6, 0.08, "#3b3f63", x, 1.45, z - 0.2);
     box(0.83, 0.48, 0.1, "#8fe8d2", x, 1.45, z - 0.19);
     tube(0.04, 0.15, 0.25, "#3b3f63", x, 1.03, z - 0.2);
@@ -94,7 +94,7 @@
   }
 
   // Signboard dan papan nama
-  sign(3.4, 0.42, 0, 2.82, -4.86).write("Roza Capital");
+  sign(3.4, 0.42, 0, 2.82, -4.86).write("MARKAS HQM");
   [[-0.75, -3, "Marzuki"], [-3.6, 0, "Coming soon"], [3.6, 0, "Coming soon"]]
     .forEach(([x, z, n]) => sign(0.8, 0.22, x, 0.82, z + 0.57).write(n));
 
@@ -119,7 +119,7 @@
   box(0.9, 1.5, 0.22, "#22222c", -8, 1.05, -4.3);
   box(0.8, 0.18, 0.7, "#22222c", -8, 0.6, -4);
   box(0.8, 0.5, 0.07, "#22222c", -8.5, 1.3, -3.2);
-  sign(0.9, 0.3, -7.6, 0.6, -2.63).write("CEO");
+  sign(0.9, 0.3, -7.6, 0.6, -2.63).write("KOMANDER");
   obstacles.push([-8, -3.5, 1.4, 1.1]);
 
   // Jam, papan news, rak fail, water dispenser, bekas makan kucing
@@ -153,6 +153,29 @@
   ["#ff8fa3", "#8fd3ff"].forEach((c, i) => tube(0.18, 0.22, 0.1, c, -4.8 + i * 0.5, 0.05, 4.4));
   obstacles.push([-5.3, -4.7, 0.6, 0.4], [5.5, -2.2, 0.4, 0.4]);
 
+  // Neon, meja hologram dan percikan petir
+  function neon(w, h, d, c, x, y, z, parent = scene) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c }));
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+  [0.25, 2.98].forEach((y, i) => {
+    const c = i ? "#35f2ff" : "#9b6bff";
+    neon(16, 0.05, 0.03, c, -2, y, -4.98);
+    neon(0.03, 0.05, 10, c, -9.98, y, 0);
+  });
+  tube(0.9, 1.05, 0.5, "#39415f", 0, 0.25, 2.4);
+  neon(1.3, 0.03, 1.3, "#1c6f78", 0, 0.52, 2.4);
+  const holo = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1),
+    new THREE.MeshBasicMaterial({ color: "#35f2ff", wireframe: true }));
+  holo.position.set(0, 1.35, 2.4);
+  scene.add(holo);
+  obstacles.push([0, 2.4, 1.2, 1.2]);
+  const sparks = new THREE.Group();
+  hero.add(sparks);
+  for (let i = 0; i < 10; i++) neon(0.05, 0.3, 0.05, "#fff27a", 0, 0, 0, sparks);
+
   // Dua kucing pejabat: oren dan calico
   function makeCat(base, spots, x, z) {
     const g = new THREE.Group();
@@ -175,6 +198,7 @@
       .map(([lx, lz]) => tube(0.065, 0.065, 0.2, base, lx, 0.1, lz, g));
     const tail = tube(0.06, 0.08, 0.6, spots[1] || base, 0, 0.62, -0.45, g);
     tail.rotation.x = -0.6;
+    mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 20), "#14b88a", 0, 0.47, 0.29, g).rotation.x = Math.PI / 2;
     return { g, legs, tail, goal: null, wait: 0 };
   }
   const cats = [
@@ -187,12 +211,14 @@
   hero.position.set(0, 0, 0.8);
   scene.add(hero);
   const legs = [-0.17, 0.17].map(x => tube(0.12, 0.12, 0.4, "#3b3f63", x, 0.2, 0, hero));
-  tube(0.27, 0.4, 0.65, "#1f2a4a", 0, 0.7, 0, hero);
-  box(0.22, 0.46, 0.05, "#ffffff", 0, 0.77, 0.31, hero).rotation.x = -0.2;
-  box(0.08, 0.36, 0.05, "#b3263e", 0, 0.74, 0.345, hero).rotation.x = -0.2;
-  [-1, 1].forEach(k => box(0.11, 0.07, 0.07, "#ffffff", k * 0.09, 1.0, 0.27, hero).rotation.z = k * 0.5);
+  tube(0.27, 0.4, 0.65, "#0f7a5a", 0, 0.7, 0, hero);
+  const bolt = (y, z) => [[0.04, 0.09, -0.5], [0, 0, 0.9], [-0.04, -0.09, -0.5]].forEach(([x, dy, r]) =>
+    box(0.06, 0.15, 0.05, "#ffd84a", x, y + dy, z, hero).rotation.z = r);
+  bolt(0.78, 0.35); bolt(0.78, -0.35);
+  tube(0.385, 0.4, 0.1, "#d4af37", 0, 0.44, 0, hero);
+  [-0.33, 0.33].forEach(x => ball(0.17, "#d4af37", x, 0.99, 0, hero).scale.set(1.1, 0.7, 1));
   const arms = [-1, 1].map(s => {
-    const a = tube(0.09, 0.09, 0.5, "#1f2a4a", s * 0.4, 0.75, 0, hero);
+    const a = tube(0.09, 0.09, 0.5, "#0f7a5a", s * 0.4, 0.75, 0, hero);
     a.rotation.z = s * 0.45;
     return a;
   });
@@ -200,16 +226,16 @@
   head.position.y = 1.55;
   hero.add(head);
   ball(0.6, "#ffd9bd", 0, 0, 0, head);
-  mesh(new THREE.SphereGeometry(0.64, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), "#1d1a22", 0, 0.03, -0.04, head).rotation.x = -0.35;
-  const quiff = ball(0.3, "#1d1a22", 0.06, 0.55, 0.2, head);
-  quiff.scale.set(1.5, 0.7, 1.1);
-  quiff.rotation.z = -0.25;
-  ball(0.2, "#1d1a22", 0.3, 0.55, 0.3, head).scale.set(1.2, 0.8, 1);
-  [-1, 1].forEach(k => {
-    mesh(new THREE.TorusGeometry(0.135, 0.02, 8, 24), "#111118", k * 0.2, -0.02, 0.66, head);
-    box(0.025, 0.025, 0.56, "#111118", k * 0.47, 0, 0.42, head).rotation.y = -k * 0.45;
-  });
-  box(0.13, 0.025, 0.025, "#111118", 0, 0, 0.66, head);
+  mesh(new THREE.SphereGeometry(0.64, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), "#dfe7f5", 0, 0.03, -0.04, head).rotation.x = -0.35;
+  [[-0.35, 0.55, 0.15], [-0.12, 0.68, 0.2], [0.14, 0.7, 0.18], [0.37, 0.55, 0.12], [0, 0.66, -0.2], [-0.3, 0.52, -0.3], [0.3, 0.52, -0.3]]
+    .forEach(([x, y, z]) => {
+      const k = mesh(new THREE.ConeGeometry(0.16, 0.42, 6), "#dfe7f5", x, y, z, head);
+      k.rotation.set(z * 0.8, 0, -x * 1.2);
+    });
+  const visor = box(0.68, 0.17, 0.06, "#35f2ff", 0, 0, 0.66, head);
+  visor.material.emissive.set("#1497a8");
+  visor.material.transparent = true;
+  visor.material.opacity = 0.75;
   [-0.2, 0.2].forEach(x => {
     ball(0.085, "#2b2b3a", x, -0.02, 0.56, head);
     ball(0.028, "#ffffff", x + 0.03, 0.02, 0.64, head);
@@ -229,7 +255,7 @@
     s.scale.set(width, width * 112 / 512, 1);
     return s;
   }
-  const name = label("Marzuki", "#ffe3a3", 2);
+  const name = label("Marzuki Si Petir", "#ffe3a3", 2);
   name.position.y = 2.55;
   const bubble = label("Hai, boss!", "#ffffff", 1.8);
   bubble.position.y = 3.1;
@@ -376,6 +402,13 @@
         }
       }
       c.legs.forEach((l, i) => l.position.y = 0.1 + (walking ? Math.max(0, Math.sin(t * 10 + (i % 3 ? Math.PI : 0))) * 0.07 : 0));
+    });
+    holo.rotation.y = t * 0.6;
+    sparks.visible = wave > 0;
+    sparks.children.forEach((k, i) => {
+      const a = i * 0.628 + t * 3;
+      k.position.set(Math.cos(a) * 0.85, 0.4 + ((t * 2 + i * 0.37) % 1.8), Math.sin(a) * 0.85);
+      k.rotation.z = Math.sin(t * 25 + i) * 0.9;
     });
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
