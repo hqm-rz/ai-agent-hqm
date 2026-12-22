@@ -160,30 +160,96 @@
   const free = (x, z) => Math.abs(x) < 5.5 && Math.abs(z) < 4.5 &&
     !obstacles.some(o => Math.abs(x - o[0]) < o[2] && Math.abs(z - o[1]) < o[3]);
 
+  // Monitor Reporter menyala (chart hiasan, bukan harga sebenar)
+  const sc = document.createElement("canvas");
+  sc.width = 162; sc.height = 92;
+  const g = sc.getContext("2d"), tex = new THREE.CanvasTexture(sc);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.83, 0.48), new THREE.MeshBasicMaterial({ map: tex }));
+  screen.position.set(0, 1.45, -3.132);
+  scene.add(screen);
+  box(0.7, 0.05, 0.25, "#3b3f63", 0, 0.955, -2.72);
+  const candles = Array.from({ length: 16 }, () => Math.random());
+  function drawScreen() {
+    candles.shift(); candles.push(Math.random());
+    g.fillStyle = "#0b1220"; g.fillRect(0, 0, 162, 92);
+    candles.forEach((v, i) => {
+      g.fillStyle = v > 0.45 ? "#4ade9f" : "#ff6b81";
+      g.fillRect(6 + i * 10, 20 + (1 - v) * 40, 6, 10 + v * 18);
+    });
+    tex.needsUpdate = true;
+  }
+  drawScreen();
+  setInterval(drawScreen, 700);
+
+  // Cari laluan balik ke kerusi tanpa langgar perabot
+  const SEAT = { x: 0, z: -2 };
+  function pathToSeat() {
+    const k = (x, z) => x + "," + z;
+    const start = [Math.round(hero.position.x * 2), Math.round(hero.position.z * 2)];
+    const queue = [start], from = { [k(...start)]: null };
+    for (let i = 0; i < queue.length; i++) {
+      const [x, z] = queue[i];
+      if (x === SEAT.x * 2 && z === SEAT.z * 2) {
+        const path = [];
+        for (let n = queue[i]; n; n = from[k(...n)]) path.unshift({ x: n[0] / 2, z: n[1] / 2 });
+        return path;
+      }
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz]) => {
+        const nx = x + dx, nz = z + dz;
+        if (!(k(nx, nz) in from) && free(nx / 2, nz / 2)) { from[k(nx, nz)] = queue[i]; queue.push([nx, nz]); }
+      });
+    }
+    return [SEAT];
+  }
+
+  let sitting = true, path = [], idleSince = 0;
+  hero.position.set(SEAT.x, 0, SEAT.z);
+
   function frame(now) {
     const dt = Math.min((now - last) / 1000 || 0, 0.05), t = now / 1000;
     last = now;
     const right = !!(keys.KeyD || keys.ArrowRight) - !!(keys.KeyA || keys.ArrowLeft);
     const down = !!(keys.KeyS || keys.ArrowDown) - !!(keys.KeyW || keys.ArrowUp);
+    const manual = right || down || target;
+    if (manual) { sitting = false; path = []; idleSince = now; }
+    else if (!sitting && !path.length && wave === 0 && now - idleSince > 6000) path = pathToSeat();
+    const goal = target || path[0];
     let dx = right + down, dz = down - right;
-    if (target) { dx = target.x - hero.position.x; dz = target.z - hero.position.z; }
+    if (goal && !right && !down) { dx = goal.x - hero.position.x; dz = goal.z - hero.position.z; }
     const dist = Math.hypot(dx, dz);
-    let moving = dist > 0.08;
+    let moving = !sitting && dist > 0.08;
     if (moving) {
-      const step = 3 * dt / dist;
+      const step = Math.min(3 * dt, goal && !right && !down ? dist : 3 * dt) / dist;
       const nx = hero.position.x + dx * step, nz = hero.position.z + dz * step;
-      if (free(nx, nz)) hero.position.set(nx, 0, nz);
+      if (path.length || free(nx, nz)) hero.position.set(nx, 0, nz);
       else { moving = false; target = null; }
       hero.rotation.y = Math.atan2(dx, dz);
-    } else {
+    } else if (!sitting) {
       target = null;
-      hero.rotation.y = Math.PI / 4; // pandang kamera
+      if (path.length) {
+        path.shift();
+        if (!path.length) { sitting = true; hero.position.set(SEAT.x, 0, SEAT.z); }
+      }
+      hero.rotation.y = Math.PI / 4;
     }
-    legs.forEach((l, i) => l.position.y = 0.2 + (moving ? Math.max(0, Math.sin(t * 12 + i * Math.PI)) * 0.12 : 0));
-    head.position.y = 1.55 + Math.sin(t * 2.5) * 0.03;
     wave = Math.max(0, wave - dt);
     bubble.visible = wave > 0;
-    arms[1].rotation.z = wave > 0 ? 2.4 + Math.sin(t * 14) * 0.3 : 0.45;
+    if (sitting) {
+      hero.position.y = 0.25;
+      hero.rotation.y = wave > 0 ? Math.PI / 4 : Math.PI; // pusing bila dipanggil
+    }
+    legs.forEach((l, i) => {
+      l.rotation.x = sitting ? -Math.PI / 2 : 0;
+      l.position.z = sitting ? 0.25 : 0;
+      l.position.y = sitting ? 0.45 : 0.2 + (moving ? Math.max(0, Math.sin(t * 12 + i * Math.PI)) * 0.12 : 0);
+    });
+    arms.forEach((arm, i) => {
+      const typingNow = sitting && wave === 0;
+      arm.rotation.x = typingNow ? -1.3 + Math.sin(t * 14 + i * Math.PI) * 0.12 : 0;
+      arm.rotation.z = typingNow ? (i ? 0.15 : -0.15) : (i ? 0.45 : -0.45);
+    });
+    if (wave > 0) arms[1].rotation.z = 2.4 + Math.sin(t * 14) * 0.3;
+    head.position.y = 1.55 + Math.sin(t * 2.5) * 0.03;
     tail.rotation.z = Math.sin(t * 2) * 0.4;
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
