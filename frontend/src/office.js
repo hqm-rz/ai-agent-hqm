@@ -94,7 +94,7 @@
   }
 
   // Signboard dan papan nama
-  sign(3.4, 0.42, 0, 2.82, -4.86).write("MARKAS HQM");
+  sign(3.4, 0.42, 0, 2.82, -4.86).write("HQM TRADING DESK");
   [[-0.75, -3, "Marzuki"], [-3.6, 0, "Coming soon"], [3.6, 0, "Coming soon"]]
     .forEach(([x, z, n]) => sign(0.8, 0.22, x, 0.82, z + 0.57).write(n));
 
@@ -138,6 +138,7 @@
         new Date(e.date).toLocaleDateString("en-CA", zone) === today);
       const next = high.filter(e => new Date(e.date) > new Date())
         .sort((a, b) => new Date(a.date) - new Date(b.date))[0];
+      scene.userData.high = high.length;
       board.write("HIGH IMPACT HARI NI: " + high.length, next
         ? "Seterusnya " + new Date(next.date).toLocaleTimeString("en-GB", { ...zone, hour: "2-digit", minute: "2-digit" }) + " " + next.country
         : "Tiada lagi selepas ini");
@@ -268,40 +269,76 @@
     if (o.material.isMeshLambertMaterial) { o.userData.base = "#" + o.material.color.getHexString(); solid.push(o); }
     else if (!o.material.map) neons.push(o);
   });
-  const space = new THREE.Group(), cafe = new THREE.Group();
-  scene.add(space, cafe);
+  const pent = new THREE.Group(), dojo = new THREE.Group(), sub = new THREE.Group();
+  scene.add(pent, dojo, sub);
+  const flat = (geo, color, x, y, z, parent) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
+    m.position.set(x, y, z); parent.add(m); return m;
+  };
+  const panel = (w, h, d, c, x, y, z, g) => flat(new THREE.BoxGeometry(w, h, d), c, x, y, z, g);
   [-4, 3.8].forEach(x => {
-    box(1.8, 1.2, 0.02, "#050718", x, 1.8, -4.89, space);
-    for (let i = 0; i < 18; i++)
-      box(0.035, 0.035, 0.01, "#ffffff", x - 0.85 + (i * 0.47) % 1.7, 1.25 + (i * 0.29) % 1.1, -4.87, space);
-    box(1.8, 0.65, 0.02, "#9fdcff", x, 2.07, -4.89, cafe);
-    box(1.8, 0.55, 0.02, "#7cc25a", x, 1.47, -4.89, cafe);
-    [1.3, 1.5, 1.68].forEach(y => box(1.8, 0.025, 0.01, "#b5dd6a", x, y, -4.87, cafe));
-    ball(0.14, "#ffd45c", x + 0.55, 2.12, -4.87, cafe).scale.z = 0.1;
+    // Penthouse: view bandar malam berbingkai emas
+    panel(2.2, 1.6, 0.02, "#d4af37", x, 1.8, -4.9, pent);
+    panel(2.06, 1.46, 0.02, "#101c46", x, 1.8, -4.88, pent);
+    [0.6, 1, 0.75, 1.2, 0.85].forEach((h, i) => {
+      const bx = x - 0.8 + i * 0.4;
+      panel(0.34, h, 0.01, "#060a1a", bx, 1.1 + h / 2, -4.86, pent);
+      for (let y = 1.22; y < 1.05 + h; y += 0.2) panel(0.07, 0.07, 0.01, "#ffd97a", bx, y, -4.85, pent);
+    });
+    // Dojo: pintu shoji
+    panel(2.3, 2.5, 0.04, "#f7f0dc", x, 1.35, -4.86, dojo);
+    [-1.15, -0.38, 0.38, 1.15].forEach(dx => panel(0.07, 2.5, 0.02, "#5a3a22", x + dx, 1.35, -4.83, dojo));
+    [0.1, 0.72, 1.35, 1.98, 2.6].forEach(y => panel(2.36, 0.06, 0.02, "#5a3a22", x, y, -4.83, dojo));
+    // Kapal selam: tingkap bulat
+    flat(new THREE.CircleGeometry(0.78, 32), "#0b4a63", x, 1.8, -4.86, sub);
+    flat(new THREE.TorusGeometry(0.8, 0.1, 8, 32), "#a8894f", x, 1.8, -4.84, sub);
   });
-  ball(0.42, "#3b8fe0", -3.7, 1.7, -4.85, space).scale.z = 0.1;
-  ball(0.18, "#54c27a", -3.82, 1.8, -4.8, space).scale.z = 0.1;
-  [-7, -5, -1.8, 1.8, 5.5].forEach(x => box(0.14, 3, 0.06, "#7a4a2b", x, 1.5, -4.95, cafe));
+  // Patung bull emas
+  box(0.9, 0.6, 0.9, "#111118", -9, 0.3, 0.1, pent);
+  box(0.4, 0.38, 0.7, "#e6bd45", -9, 1, 0.1, pent);
+  box(0.3, 0.3, 0.3, "#e6bd45", -9, 1.14, 0.55, pent);
+  [-1, 1].forEach(k => {
+    mesh(new THREE.ConeGeometry(0.06, 0.3, 8), "#e6bd45", -9 + k * 0.22, 1.36, 0.55, pent).rotation.z = -k * 0.8;
+    [-0.24, 0.24].forEach(z => box(0.1, 0.25, 0.1, "#e6bd45", -9 + k * 0.13, 0.72, 0.1 + z, pent));
+  });
+  obstacles.push([-9, 0.1, 0.6, 0.6]);
+  // Pokok sakura
+  [[5.3, -4.3], [5.3, 4.2], [-9.3, 4.3]].forEach(([x, z]) => {
+    tube(0.1, 0.18, 1.8, "#5a3a2e", x, 0.9, z, dojo);
+    [[0, 2.1, 0], [0.4, 1.8, 0], [-0.4, 1.85, 0.1], [0, 1.8, 0.4], [-0.1, 1.9, -0.35]]
+      .forEach(([dx, y, dz]) => ball(0.38, "#ffb3cd", x + dx, y, z + dz, dojo));
+  });
+  // Radar, lampu amaran dan papan amaran
+  flat(new THREE.CircleGeometry(0.95, 40), "#052b1d", 0, 1.9, -4.83, sub);
+  [0.32, 0.63, 0.93].forEach(r => flat(new THREE.TorusGeometry(r, 0.012, 6, 40), "#35e08f", 0, 1.9, -4.82, sub));
+  const sweep = new THREE.Group();
+  sweep.position.set(0, 1.9, -4.8);
+  sub.add(sweep);
+  panel(0.92, 0.035, 0.01, "#8dffc4", 0.46, 0, 0, sweep);
+  const beacons = [-6, -2, 2, 5.5].map(x => flat(new THREE.SphereGeometry(0.14, 16, 12), "#ff3347", x, 2.85, -4.85, sub));
+  const alarm = sign(3.6, 0.5, -4, 0.55, -4.8, "#3a0710", "#ff6b78");
+  alarm.write("MENGIMBAS NEWS...");
+  sub.add(alarm.m);
 
   const themes = {
-    markas: { name: "Markas", bg: "#080a14", map: {} },
-    angkasa: { name: "Angkasa", bg: "#02030a", map: { "#262b40": "#8a93a8", "#2a8f86": "#5d6680",
-      "#171d38": "#c3cbdc", "#1d1838": "#aab3c8", "#39415f": "#e8edf7", "#d4af37": "#ff9f43" } },
-    kafe: { name: "Kafe Kampung", bg: "#bfe3f0", map: { "#262b40": "#c98d55", "#2a8f86": "#a86f3f",
-      "#171d38": "#f3e3bd", "#1d1838": "#e8d3a4", "#39415f": "#8a5530", "#d4af37": "#7a4a2b" } }
+    penthouse: { name: "Penthouse Malam", bg: "#0b0d14", group: pent, map: { "#262b40": "#2a2a33",
+      "#2a8f86": "#a88c45", "#171d38": "#1b2238", "#1d1838": "#4a2d20", "#39415f": "#4a2a1d" } },
+    dojo: { name: "Dojo Samurai", bg: "#3a2a24", group: dojo, map: { "#262b40": "#c9c07a",
+      "#2a8f86": "#2f4a32", "#171d38": "#e9dcc0", "#1d1838": "#d9c7a3", "#39415f": "#6b4226", "#d4af37": "#8c2f2f" } },
+    kapal: { name: "Kapal Selam", bg: "#02080c", group: sub, map: { "#262b40": "#25343a",
+      "#2a8f86": "#46606a", "#171d38": "#17303a", "#1d1838": "#142730", "#39415f": "#3d5560", "#d4af37": "#a8894f" } }
   };
   const bar = document.createElement("div");
   bar.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
   canvas.parentElement.after(bar);
   const buttons = {};
   function setTheme(id) {
-    if (!themes[id]) id = "markas";
+    if (!themes[id]) id = "penthouse";
     const th = themes[id];
     scene.background.set(th.bg);
     solid.forEach(o => o.material.color.set(th.map[o.userData.base] || o.userData.base));
-    neons.forEach(o => o.visible = id !== "kafe");
-    space.visible = id === "angkasa";
-    cafe.visible = id === "kafe";
+    neons.forEach(o => o.visible = id === "kapal");
+    Object.values(themes).forEach(v => v.group.visible = v === th);
     Object.entries(buttons).forEach(([k, b]) => b.style.background = k === id ? "#e8b96f" : "#e6e9f2");
     try { localStorage.setItem("tema", id); } catch {}
   }
@@ -313,7 +350,7 @@
     b.onclick = () => setTheme(id);
     bar.appendChild(b);
   });
-  let saved = "markas";
+  let saved = "penthouse";
   try { saved = localStorage.getItem("tema") || saved; } catch {}
   setTheme(saved);
 
@@ -459,6 +496,17 @@
       c.legs.forEach((l, i) => l.position.y = 0.1 + (walking ? Math.max(0, Math.sin(t * 10 + (i % 3 ? Math.PI : 0))) * 0.07 : 0));
     });
     holo.rotation.y = t * 0.6;
+    if (sub.visible) {
+      sweep.rotation.z = -t * 2;
+      const high = scene.userData.high || 0;
+      const blink = high > 0 && Math.sin(t * 5) > 0;
+      beacons.forEach(b => b.material.color.set(blink ? "#ff3347" : "#4a1218"));
+      if (scene.userData.high !== undefined && scene.userData.shown !== high) {
+        scene.userData.shown = high;
+        alarm.write(high ? "AMARAN: " + high + " NEWS HIGH IMPACT" : "TIADA HIGH IMPACT DIKESAN");
+      }
+      alarm.m.visible = true;
+    }
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
