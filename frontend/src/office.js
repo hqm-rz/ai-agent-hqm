@@ -88,7 +88,7 @@
   const tail = tube(0.06, 0.08, 0.6, "#ffb35c", 0, 0.55, -0.45, cat);
   tail.rotation.x = -0.6;
 
-  // Tuan Penasihat (chibi)
+  // Reporter (chibi)
   const hero = new THREE.Group();
   hero.position.set(0, 0, 0.8);
   scene.add(hero);
@@ -124,7 +124,7 @@
     s.scale.set(width, width * 112 / 512, 1);
     return s;
   }
-  const name = label("Tuan Penasihat", "#ffe3a3", 2);
+  const name = label("Reporter", "#ffe3a3", 2);
   name.position.y = 2.55;
   const bubble = label("Hai, boss!", "#ffffff", 1.8);
   bubble.position.y = 3.1;
