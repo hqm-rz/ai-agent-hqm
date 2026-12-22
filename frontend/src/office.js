@@ -1,121 +1,187 @@
 (() => {
   const canvas = document.getElementById("office");
-  const ctx = canvas.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(960, 600, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  const W = canvas.width, H = canvas.height;
-  const keys = {};
-  const advisor = { x: 480, y: 285, tx: 480, ty: 285, selected: false, step: 0, moving: false };
-  let last = 0, elapsed = 0, walkTarget = null;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#2b3152");
+  const camera = new THREE.OrthographicCamera(-9.6, 9.6, 6, -6, 0.1, 100);
+  camera.position.set(12, 11, 12);
+  camera.lookAt(0, 0.8, 0);
+  scene.add(new THREE.HemisphereLight("#ffffff", "#b89bb0", 0.75));
+  const sun = new THREE.DirectionalLight("#fff1dc", 0.55);
+  sun.position.set(5, 12, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 });
+  scene.add(sun);
 
-  const rand = (n) => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1;
-  function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
-  function line(x,y,w,h,c){rect(x,y,w,h,c);}
-  function text(t,x,y,size=10,color="#d9e2ef",align="left"){ctx.font=`${size}px monospace`;ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(t,x,y);}
-  function rounded(x,y,w,h,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
-  function shadow(x,y,w,h){rounded(x+3,y+5,w,h,5,"#070b12aa");}
-  function plant(x,y,s=1){
-    rect(x+8*s,y+22*s,12*s,8*s,"#9b6540");rect(x+6*s,y+19*s,16*s,5*s,"#d5b17c");
-    rect(x+10*s,y+6*s,8*s,16*s,"#397d53");rect(x+3*s,y+10*s,9*s,8*s,"#4d9b62");rect(x+15*s,y+9*s,10*s,8*s,"#3f8958");
-    rect(x+7*s,y+3*s,8*s,8*s,"#5cac70");rect(x+15*s,y+2*s,7*s,8*s,"#347c50");
+  const mat = c => new THREE.MeshLambertMaterial({ color: c });
+  function mesh(geo, color, x, y, z, parent = scene) {
+    const m = new THREE.Mesh(geo, mat(color));
+    m.position.set(x, y, z);
+    m.castShadow = m.receiveShadow = true;
+    parent.add(m);
+    return m;
   }
-  function desk(x,y,w=150){
-    shadow(x,y,w,68);rect(x,y,w,63,"#75452e");rect(x+3,y+3,w-6,54,"#a9683e");rect(x+4,y+4,w-8,4,"#d18b51");
-    rect(x+9,y+59,9,16,"#583322");rect(x+w-18,y+59,9,16,"#583322");
-    rect(x+w/2-25,y+13,50,29,"#111927");rect(x+w/2-22,y+16,44,22,"#263f5c");rect(x+w/2-20,y+18,40,18,"#142b42");
-    rect(x+w/2-18,y+20,6,7,"#36b8b0");rect(x+w/2-9,y+24,6,4,"#e9a85f");rect(x+w/2,y+21,6,9,"#48c5a0");rect(x+w/2+9,y+19,6,12,"#e56f68");
-    rect(x+w/2-13,y+44,26,3,"#202b3a");rect(x+w/2-4,y+47,8,5,"#303d50");
+  const box = (w, h, d, c, x, y, z, p) => mesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, p);
+  const ball = (r, c, x, y, z, p) => mesh(new THREE.SphereGeometry(r, 24, 18), c, x, y, z, p);
+  const tube = (a, b, h, c, x, y, z, p) => mesh(new THREE.CylinderGeometry(a, b, h, 20), c, x, y, z, p);
+
+  // Bilik
+  const floor = box(12, 0.3, 10, "#e7b98a", 0, -0.15, 0);
+  for (let x = -5; x < 6; x++) box(0.03, 0.01, 10, "#d6a575", x, 0.006, 0);
+  box(12.3, 3, 0.3, "#c9d6f5", -0.15, 1.5, -5.15);
+  box(0.3, 3, 10, "#f6d3dc", -6.15, 1.5, 0);
+  // Tingkap dan papan chart
+  [-4, 3.8].forEach(x => { box(2, 1.4, 0.1, "#ffffff", x, 1.8, -4.97); box(1.8, 1.2, 0.12, "#8fd3ff", x, 1.8, -4.96); });
+  box(3, 1.6, 0.12, "#3b3f63", 0, 1.9, -4.95);
+  [0.4, 0.7, 0.5, 0.9, 0.75, 1.1].forEach((h, i) =>
+    box(0.18, h, 0.05, i % 3 === 2 ? "#ff8fa3" : "#7ee2b8", -1 + i * 0.4, 1.35 + h / 2, -4.87));
+
+  const obstacles = [];
+  function desk(x, z) {
+    box(2.4, 0.16, 1.1, "#c98963", x, 0.85, z);
+    [-1.05, 1.05].forEach(dx => [-0.4, 0.4].forEach(dz => tube(0.08, 0.06, 0.8, "#8d5b4c", x + dx, 0.4, z + dz)));
+    box(0.95, 0.6, 0.08, "#3b3f63", x, 1.45, z - 0.2);
+    box(0.83, 0.48, 0.1, "#8fe8d2", x, 1.45, z - 0.19);
+    tube(0.04, 0.15, 0.25, "#3b3f63", x, 1.03, z - 0.2);
+    tube(0.12, 0.1, 0.24, "#ff8fa3", x + 0.8, 1.05, z + 0.15);
+    tube(0.4, 0.4, 0.18, "#8c9eea", x, 0.5, z + 1);
+    ball(0.4, "#8c9eea", x, 0.95, z + 1.3).scale.set(1, 1, 0.35);
+    tube(0.07, 0.25, 0.45, "#3b3f63", x, 0.22, z + 1);
+    obstacles.push([x, z, 1.5, 0.85]);
   }
-  function chair(x,y){
-    shadow(x,y,31,28);rounded(x+3,y+2,25,24,5,"#101827");rounded(x+6,y+4,19,17,4,"#29364a");rect(x+10,y+21,12,4,"#0c1420");
+  desk(0, -3); desk(-3.6, 0); desk(3.6, 0);
+
+  function plant(x, z) {
+    tube(0.3, 0.22, 0.45, "#ffffff", x, 0.23, z);
+    [[0, 0.75, 0], [0.22, 0.6, 0.05], [-0.2, 0.62, 0.1]].forEach(p => ball(0.28, "#66c48a", x + p[0], p[1], z + p[2]));
+    obstacles.push([x, z, 0.4, 0.4]);
   }
-  function bookshelf(x,y){
-    rect(x,y,74,86,"#513322");rect(x+4,y+4,66,78,"#7b4b31");
-    for(let row=0;row<3;row++){rect(x+7,y+8+row*23,60,2,"#d09a60");for(let i=0;i<6;i++){let colors=["#355d78","#b06a43","#557d62","#d1a35f","#754d76"];rect(x+9+i*9,y+11+row*23,6,17,colors[(i+row)%5]);}}
-  }
-  function lamp(x,y){rect(x+7,y+10,4,13,"#70523b");rect(x+2,y+21,14,3,"#c18c51");rect(x+3,y+2,12,9,"#f6d38c");rect(x+5,y,8,3,"#fff0bf");}
-  function rug(x,y,w,h){rect(x,y,w,h,"#27334a");rect(x+4,y+4,w-8,h-8,"#1c2940");rect(x+8,y+8,w-16,h-16,"#29334a");rect(x+12,y+12,w-24,2,"#b1844e");rect(x+12,y+h-14,w-24,2,"#b1844e");}
-  function drawRoom(){
-    rect(0,0,W,H,"#101827");
-    // timber floor planks
-    for(let y=18;y<H-18;y+=24){rect(18,y,W-36,23,(Math.floor(y/24)%2)?"#8a5838":"#95603d");rect(18,y,W-36,2,"#b77b4c");for(let x=30+(Math.floor(y/24)%2)*45;x<W-20;x+=90)rect(x,y+3,2,18,"#75472f");}
-    // perimeter walls
-    rect(0,0,W,18,"#18243a");rect(0,0,18,H,"#18243a");rect(W-18,0,18,H,"#18243a");rect(0,H-18,W,18,"#18243a");
-    rect(18,18,W-36,5,"#44516a");rect(18,18,5,H-36,"#44516a");rect(W-23,18,5,H-36,"#44516a");
-    // windows
-    for(const x of [235,355,595,715]){rect(x,25,104,88,"#26364e");rect(x+5,30,94,78,"#15345a");for(let i=0;i<6;i++)rect(x+10+i*15,42+(i%3)*9,5,3,"#e6b86c");rect(x+49,30,3,78,"#53647d");rect(x,111,104,5,"#c18b51");}
-    // top sign / chart
-    rect(389,25,182,91,"#6e482d");rect(394,30,172,81,"#d5a15e");rect(400,36,160,69,"#111d30");
-    for(let i=0;i<9;i++){let xx=412+i*15;let up=rand(i+4)>.5;rect(xx,72+(up?8:-4),5,18,up?"#45b99b":"#e16f68");rect(xx+2,65+(up?8:-4),1,29,"#d3dbe6");}
-    text("MARKET INTELLIGENCE",480,99,8,"#b6c7dc","center");
-    // top furniture
-    bookshelf(45,36);lamp(174,55);plant(830,42,1.15);plant(64,150,.9);
-    rect(762,44,130,67,"#70452f");rect(767,48,120,57,"#9a613a");rect(781,57,25,34,"#d8c69e");rect(818,57,24,34,"#d8c69e");rect(854,57,23,34,"#c9ad7a");
-    // advisor main desk
-    rug(329,190,302,120);desk(370,202,220);chair(465,164);lamp(560,205);plant(335,169,.8);plant(610,170,.8);
-    // empty analyst + hunter stations
-    rug(92,300,220,124);desk(115,308,174);chair(184,383);text("MARKET ANALYST",202,431,8,"#b4c1d2","center");
-    rug(648,300,220,124);desk(671,308,174);chair(740,383);text("SETUP HUNTER",758,431,8,"#b4c1d2","center");
-    // lounge
-    rug(82,454,250,126);rounded(110,470,130,40,8,"#242d41");rounded(116,474,118,30,6,"#394258");rect(110,508,130,7,"#151e2e");
-    rect(145,526,74,29,"#71452f");rect(149,529,66,23,"#a66a40");plant(91,510,.85);lamp(62,463);
-    // briefing table
-    rug(650,455,220,125);rect(686,480,145,51,"#71452f");rect(691,484,135,42,"#a76a41");chair(701,535);chair(781,535);plant(846,510,.8);
-    // bottom centre trading display
-    rug(350,448,260,130);desk(363,468,234);rect(388,478,68,35,"#0c1828");rect(392,482,60,27,"#17415c");rect(468,478,68,35,"#0c1828");rect(472,482,60,27,"#17415c");rect(548,478,38,35,"#0c1828");rect(552,482,30,27,"#17415c");
-    for(let i=0;i<7;i++){rect(397+i*7,492-(i%3)*3,3,10,"#39b9a2");rect(474+i*7,491-(i%4)*2,3,11,"#e27668");}
-    text("EXECUTIVE / TRADING",480,568,8,"#b9c7d8","center");
-    // centre walkway rug
-    rug(385,335,190,78);text("TRADING INTELLIGENCE HQ",480,377,9,"#d6b47d","center");
-    // wall sconces and plants
-    lamp(25,180);lamp(915,180);plant(25,535,.8);plant(900,535,.8);
-  }
-  function drawCharacter(x,y,frame,selected=false){
-    const bob=Math.sin(frame*5)*1.4, blink=(Math.floor(frame*1.2)%7===0);
-    // shadow
-    ctx.fillStyle="#080d16aa";ctx.beginPath();ctx.ellipse(x,y+13,13,5,0,0,Math.PI*2);ctx.fill();
-    // feet
-    rect(x-7,y+7,5,7,"#20283a");rect(x+3,y+7,5,7,"#20283a");
-    // body / jacket
-    rect(x-9,y-8+bob,18,17,"#263b55");rect(x-7,y-6+bob,14,12,"#e0b46d");rect(x-3,y-6+bob,6,13,"#31445d");rect(x-8,y+3+bob,16,5,"#172438");
-    // head and hair
-    rect(x-7,y-20+bob,14,13,"#dca875");rect(x-8,y-22+bob,16,6,"#302b32");rect(x-7,y-18+bob,3,4,"#302b32");rect(x+4,y-18+bob,3,4,"#302b32");
-    if(!blink){rect(x-4,y-15+bob,2,2,"#172033");rect(x+3,y-15+bob,2,2,"#172033");}
-    rect(x-2,y-10+bob,5,1,"#8c4d42");
-    if(selected){ctx.strokeStyle="#f0c47b";ctx.lineWidth=2;ctx.strokeRect(x-14,y-26+bob,28,44);ctx.fillStyle="#f0c47b";ctx.beginPath();ctx.moveTo(x,y-34+bob);ctx.lineTo(x-4,y-29+bob);ctx.lineTo(x+4,y-29+bob);ctx.fill();}
-    // name plate
-    rounded(x-37,y+20,74,14,4,"#0a1321dd");text("TUAN PENASIHAT",x,y+30,7,"#f1d29b","center");
-  }
-  function update(dt){
-    let speed=125*dt;
-    if(keys["w"]||keys["arrowup"]) advisor.y-=speed;
-    if(keys["s"]||keys["arrowdown"]) advisor.y+=speed;
-    if(keys["a"]||keys["arrowleft"]) advisor.x-=speed;
-    if(keys["d"]||keys["arrowright"]) advisor.x+=speed;
-    if(keys["w"]||keys["a"]||keys["s"]||keys["d"]||keys["arrowup"]||keys["arrowdown"]||keys["arrowleft"]||keys["arrowright"]){walkTarget=null;}
-    if(walkTarget){
-      const dx=walkTarget.x-advisor.x,dy=walkTarget.y-advisor.y,dist=Math.hypot(dx,dy);
-      if(dist>2){advisor.x+=dx/dist*Math.min(100*dt,dist);advisor.y+=dy/dist*Math.min(100*dt,dist);}
-      else walkTarget=null;
-    }
-    advisor.x=Math.max(42,Math.min(W-42,advisor.x));advisor.y=Math.max(155,Math.min(H-65,advisor.y));
-    advisor.moving=!!walkTarget||keys["w"]||keys["a"]||keys["s"]||keys["d"]||keys["arrowup"]||keys["arrowdown"]||keys["arrowleft"]||keys["arrowright"];
-    advisor.step+=dt*(advisor.moving?11:3);
-  }
-  function render(t){
-    const dt=Math.min((t-last)/1000||0,0.04);last=t;elapsed+=dt;update(dt);
-    drawRoom();
-    drawCharacter(advisor.x,advisor.y,advisor.step,true);
-    requestAnimationFrame(render);
-  }
-  canvas.addEventListener("click",(e)=>{
-    const r=canvas.getBoundingClientRect(),sx=W/r.width,sy=H/r.height;
-    const x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sy;
-    if(Math.hypot(x-advisor.x,y-(advisor.y-5))<42){window.dispatchEvent(new CustomEvent("advisor-selected"));}
-    else if(x>25&&x<W-25&&y>145&&y<H-35){walkTarget={x,y};}
+  plant(-5.3, -4.3); plant(5.3, -4.3); plant(5.3, 4.2);
+
+  // Sofa
+  box(0.9, 0.4, 2.4, "#b9a4f0", -5.3, 0.35, 2.8);
+  box(0.3, 1, 2.4, "#a58ee8", -5.75, 0.65, 2.8);
+  [1.55, 4.05].forEach(z => tube(0.22, 0.22, 0.9, "#a58ee8", -5.3, 0.62, z).rotation.z = Math.PI / 2);
+  obstacles.push([-5.3, 2.8, 0.7, 1.5]);
+
+  // Kucing pejabat
+  const cat = new THREE.Group();
+  cat.position.set(2.8, 0, 3.2);
+  scene.add(cat);
+  ball(0.34, "#ffb35c", 0, 0.28, 0, cat).scale.set(1, 0.8, 1.3);
+  ball(0.27, "#ffb35c", 0, 0.58, 0.32, cat);
+  [-0.15, 0.15].forEach(x => {
+    mesh(new THREE.ConeGeometry(0.1, 0.18, 4), "#ffb35c", x, 0.85, 0.32, cat);
+    ball(0.035, "#2b2b3a", x * 0.7, 0.62, 0.57, cat);
   });
-  window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){keys[k]=true;if(!["INPUT"].includes(document.activeElement.tagName))e.preventDefault();}});
-  window.addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;});
-  window.addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));
-  requestAnimationFrame(render);
+  const tail = tube(0.06, 0.08, 0.6, "#ffb35c", 0, 0.55, -0.45, cat);
+  tail.rotation.x = -0.6;
+
+  // Tuan Penasihat (chibi)
+  const hero = new THREE.Group();
+  hero.position.set(0, 0, 0.8);
+  scene.add(hero);
+  const legs = [-0.17, 0.17].map(x => tube(0.12, 0.12, 0.4, "#3b3f63", x, 0.2, 0, hero));
+  tube(0.27, 0.4, 0.65, "#4f7cff", 0, 0.7, 0, hero);
+  box(0.09, 0.4, 0.05, "#ffd166", 0, 0.75, 0.34, hero);
+  const arms = [-1, 1].map(s => {
+    const a = tube(0.09, 0.09, 0.5, "#4f7cff", s * 0.4, 0.75, 0, hero);
+    a.rotation.z = s * 0.45;
+    return a;
+  });
+  const head = new THREE.Group();
+  head.position.y = 1.55;
+  hero.add(head);
+  ball(0.6, "#ffd9bd", 0, 0, 0, head);
+  mesh(new THREE.SphereGeometry(0.64, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), "#4a3040", 0, 0.03, -0.04, head).rotation.x = -0.25;
+  [-0.2, 0.2].forEach(x => {
+    ball(0.085, "#2b2b3a", x, -0.02, 0.56, head);
+    ball(0.028, "#ffffff", x + 0.03, 0.02, 0.64, head);
+    ball(0.09, "#ff9fae", x * 1.8, -0.19, 0.47, head).scale.set(1, 0.6, 0.4);
+  });
+  box(0.16, 0.035, 0.04, "#b5525c", 0, -0.22, 0.56, head);
+
+  function label(text, bg, width) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 112;
+    const g = c.getContext("2d");
+    g.fillStyle = bg; g.fillRect(0, 0, 512, 112);
+    g.fillStyle = "#2b2b3a"; g.font = "bold 46px sans-serif";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(text, 256, 58);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+    s.scale.set(width, width * 112 / 512, 1);
+    return s;
+  }
+  const name = label("Tuan Penasihat", "#ffe3a3", 2);
+  name.position.y = 2.55;
+  const bubble = label("Hai, boss!", "#ffffff", 1.8);
+  bubble.position.y = 3.1;
+  bubble.visible = false;
+  hero.add(name, bubble);
+
+  const keys = {};
+  let target = null, wave = 0, last = 0;
+  const typing = e => e.target.matches("input, textarea");
+  addEventListener("keydown", e => {
+    if (typing(e) || !/^(Key[WASD]|Arrow)/.test(e.code)) return;
+    keys[e.code] = true; target = null; e.preventDefault();
+  });
+  addEventListener("keyup", e => keys[e.code] = false);
+  addEventListener("blur", () => Object.keys(keys).forEach(k => keys[k] = false));
+
+  const ray = new THREE.Raycaster();
+  canvas.addEventListener("click", e => {
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera({
+      x: (e.clientX - r.left - canvas.clientLeft) / canvas.clientWidth * 2 - 1,
+      y: -(e.clientY - r.top - canvas.clientTop) / canvas.clientHeight * 2 + 1
+    }, camera);
+    if (ray.intersectObject(hero, true).some(h => h.object.isMesh)) {
+      wave = 1.5; target = null;
+      setTimeout(() => dispatchEvent(new Event("advisor-selected")), 600);
+      return;
+    }
+    const hit = ray.intersectObject(floor)[0];
+    if (hit) target = hit.point.setY(0);
+  });
+
+  const free = (x, z) => Math.abs(x) < 5.5 && Math.abs(z) < 4.5 &&
+    !obstacles.some(o => Math.abs(x - o[0]) < o[2] && Math.abs(z - o[1]) < o[3]);
+
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000 || 0, 0.05), t = now / 1000;
+    last = now;
+    const right = !!(keys.KeyD || keys.ArrowRight) - !!(keys.KeyA || keys.ArrowLeft);
+    const down = !!(keys.KeyS || keys.ArrowDown) - !!(keys.KeyW || keys.ArrowUp);
+    let dx = right + down, dz = down - right;
+    if (target) { dx = target.x - hero.position.x; dz = target.z - hero.position.z; }
+    const dist = Math.hypot(dx, dz);
+    let moving = dist > 0.08;
+    if (moving) {
+      const step = 3 * dt / dist;
+      const nx = hero.position.x + dx * step, nz = hero.position.z + dz * step;
+      if (free(nx, nz)) hero.position.set(nx, 0, nz);
+      else { moving = false; target = null; }
+      hero.rotation.y = Math.atan2(dx, dz);
+    } else {
+      target = null;
+      hero.rotation.y = Math.PI / 4; // pandang kamera
+    }
+    legs.forEach((l, i) => l.position.y = 0.2 + (moving ? Math.max(0, Math.sin(t * 12 + i * Math.PI)) * 0.12 : 0));
+    head.position.y = 1.55 + Math.sin(t * 2.5) * 0.03;
+    wave = Math.max(0, wave - dt);
+    bubble.visible = wave > 0;
+    arms[1].rotation.z = wave > 0 ? 2.4 + Math.sin(t * 14) * 0.3 : 0.45;
+    tail.rotation.z = Math.sin(t * 2) * 0.4;
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 })();
