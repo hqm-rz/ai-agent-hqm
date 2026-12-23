@@ -100,4 +100,5 @@
     document.head.append(css);
     messages.scrollTop=messages.scrollHeight;
   }
+  messages.replaceChildren(); // chat kosong sampai kau hantar mesej
 })();
