@@ -22,9 +22,10 @@
     activityList.prepend(item);activityCount++;document.getElementById("activityCount").textContent=String(activityCount).padStart(2,"0");
     while(activityList.children.length>4)activityList.removeChild(activityList.lastChild);
   }
-  function addMessage(text,role){
+  function addMessage(text,role,agent){
     const el=document.createElement("div");el.className=`message ${role}`;
-    const label=document.createElement("div");label.className="message-label";label.textContent=role==="user"?"HEAD TRADER":"MARZUKI";
+    const label=document.createElement("div");label.className="message-label";label.textContent=role==="user"?"HEAD TRADER":(agent?agent.name.toUpperCase():"SISTEM");
+    if(agent)label.style.color=agent.color;
     const p=document.createElement("p");p.textContent=text;p.style.whiteSpace="pre-line";
     const time=document.createElement("time");time.textContent="Just now";
     el.append(label,p,time);messages.append(el);messages.scrollTop=messages.scrollHeight;
@@ -51,14 +52,39 @@
     }
     return out;
   }
+  // Senarai team. Agent baru: tambah satu baris di sini.
+  const AGENTS=[
+    {name:"Marzuki",tags:["marzuki"],color:"#f2c46d",reply},
+    {name:"Analyst",tags:["analyst"],color:"#6fd8ff",reply:async()=>"Saya belum aktif lagi, boss. Nanti saya jaga analisis technical."},
+    {name:"Setup Hunter",tags:["setup","setuphunter","hunter"],color:"#7ee2a8",reply:async()=>"Saya belum aktif lagi, boss. Nanti saya cari setup."}
+  ];
   async function send(text){
     const clean=text.trim();if(!clean)return;
-    addMessage(clean,"user");input.value="";addActivity("Permintaan diterima",clean.slice(0,42));
-    try{addMessage(await reply(clean),"assistant");addActivity("Marzuki balas","Siap");}
-    catch(err){addMessage("Tak dapat ambil news ("+err.message+"). Cuba lagi sekejap.","assistant");}
+    addMessage(clean,"user");input.value="";addActivity("Mesej ke team",clean.slice(0,42));
+    const tags=(clean.toLowerCase().match(/@[a-z]+/g)||[]).map(t=>t.slice(1));
+    const targets=tags.length?AGENTS.filter(g=>g.tags.some(t=>tags.includes(t))):AGENTS;
+    if(!targets.length){addMessage("Takde agent dengan nama tu. Cuba @Marzuki, @Analyst atau @Setup.","assistant");return;}
+    const question=clean.replace(/@setup\s*hunter/ig,"").replace(/@[a-z]+/ig,"").trim();
+    for(const g of targets){
+      try{addMessage(await g.reply(question),"assistant",g);}
+      catch(err){addMessage("Tak dapat ambil data ("+err.message+"). Cuba lagi sekejap.","assistant",g);}
+    }
+    addActivity("Team balas",targets.map(g=>g.name).join(", "));
   }
+
+  // Tukar kotak chat jadi group chat
+  document.getElementById("chatTitle").textContent="HQM Team";
+  document.querySelector(".chat-avatar").textContent="HQ";
+  const eyebrow=document.querySelector(".chat-person .eyebrow");if(eyebrow)eyebrow.textContent="GROUP CHAT · 3 AGENT";
+  input.placeholder="Mesej team, atau @nama";
+  AGENTS.forEach(g=>{
+    const btn=document.createElement("button");btn.type="button";btn.textContent="@"+g.name.split(" ")[0];
+    btn.style.color=g.color;
+    btn.addEventListener("click",()=>{input.value=btn.textContent+" "+input.value.replace(/^(@\S+\s*)+/,"");input.focus();});
+    document.querySelector(".quick-prompts").append(btn);
+  });
   document.getElementById("chatForm").addEventListener("submit",e=>{e.preventDefault();send(input.value);});
-  document.querySelectorAll(".quick-prompts button").forEach(b=>b.addEventListener("click",()=>send(b.dataset.prompt)));
+  document.querySelectorAll(".quick-prompts button[data-prompt]").forEach(b=>b.addEventListener("click",()=>send(b.dataset.prompt)));
   document.getElementById("clock").textContent=new Intl.DateTimeFormat("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date())+" MYT";
   setInterval(()=>{document.getElementById("clock").textContent=new Intl.DateTimeFormat("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date())+" MYT";},30000);
 })();
