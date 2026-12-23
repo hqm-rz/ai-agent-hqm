@@ -5,8 +5,9 @@
   const activityList = document.getElementById("activityList");
   let activityCount = 1;
 
-  function openChat(){backdrop.classList.remove("hidden");setTimeout(()=>input.focus(),50);addActivity("Marzuki selected","Conversation window opened");}
-  function closeChat(){backdrop.classList.add("hidden");}
+  function openChat(){chat_focus();addActivity("Marzuki selected","Conversation window opened");}
+  function closeChat(){}
+  function chat_focus(){input.scrollIntoView({behavior:"smooth",block:"nearest"});input.focus({preventScroll:true});}
   document.getElementById("openChat").addEventListener("click",openChat);
   document.getElementById("advisorSelect").addEventListener("click",openChat);
   document.getElementById("closeChat").addEventListener("click",closeChat);
@@ -87,4 +88,16 @@
   document.querySelectorAll(".quick-prompts button[data-prompt]").forEach(b=>b.addEventListener("click",()=>send(b.dataset.prompt)));
   document.getElementById("clock").textContent=new Intl.DateTimeFormat("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date())+" MYT";
   setInterval(()=>{document.getElementById("clock").textContent=new Intl.DateTimeFormat("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date())+" MYT";},30000);
+
+  // Group chat terus terbuka di panel kanan, ganti kad Selected Personnel
+  const card=document.querySelector(".profile-card"),chat=document.querySelector(".chat-modal");
+  if(card&&chat){
+    card.replaceWith(chat);
+    chat.removeAttribute("aria-modal");chat.setAttribute("role","region");
+    document.getElementById("closeChat").remove();
+    const css=document.createElement("style");
+    css.textContent=".side-panel .chat-modal{width:100%;height:min(640px,80vh);min-height:460px;flex-shrink:0;box-shadow:none}.side-panel .messages{min-height:0;padding:14px}";
+    document.head.append(css);
+    messages.scrollTop=messages.scrollHeight;
+  }
 })();
