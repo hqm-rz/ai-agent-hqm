@@ -12,7 +12,7 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#080a14");
+  scene.background = new THREE.Color("#dfe3ea");
   const camera = new THREE.OrthographicCamera(-10.4, 10.4, 6.5, -6.5, 0.1, 100);
   camera.position.set(10, 11, 12);
   camera.lookAt(-2, 0.8, 0);
@@ -37,10 +37,10 @@
   const tube = (a, b, h, c, x, y, z, p) => mesh(new THREE.CylinderGeometry(a, b, h, 20), c, x, y, z, p);
 
   // Bilik
-  const floor = box(16, 0.3, 10, "#262b40", -2, -0.15, 0);
-  for (let x = -9; x < 6; x++) box(0.03, 0.01, 10, "#2a8f86", x, 0.006, 0);
-  box(16.3, 3, 0.3, "#171d38", -2.15, 1.5, -5.15);
-  box(0.3, 3, 10, "#1d1838", -10.15, 1.5, 0);
+  const floor = box(16, 0.3, 10, "#c9a57c", -2, -0.15, 0);
+  for (let x = -9; x < 6; x++) box(0.03, 0.01, 10, "#b8946c", x, 0.006, 0);
+  box(16.3, 3, 0.3, "#eceef2", -2.15, 1.5, -5.15);
+  box(0.3, 3, 10, "#d9dce2", -10.15, 1.5, 0);
   // Tingkap dan papan chart
   [-4, 3.8].forEach(x => { box(2, 1.4, 0.1, "#ffffff", x, 1.8, -4.97); box(1.8, 1.2, 0.12, "#8fd3ff", x, 1.8, -4.96); });
   box(3, 1.6, 0.12, "#3b3f63", 0, 1.9, -4.95);
@@ -49,14 +49,14 @@
 
   const obstacles = [];
   function desk(x, z) {
-    box(2.4, 0.16, 1.1, "#39415f", x, 0.85, z);
-    [-1.05, 1.05].forEach(dx => [-0.4, 0.4].forEach(dz => tube(0.08, 0.06, 0.8, "#d4af37", x + dx, 0.4, z + dz)));
+    box(2.4, 0.16, 1.1, "#f4f4f2", x, 0.85, z);
+    [-1.05, 1.05].forEach(dx => [-0.4, 0.4].forEach(dz => tube(0.08, 0.06, 0.8, "#2b2e35", x + dx, 0.4, z + dz)));
     box(0.95, 0.6, 0.08, "#3b3f63", x, 1.45, z - 0.2);
     box(0.83, 0.48, 0.1, "#8fe8d2", x, 1.45, z - 0.19);
     tube(0.04, 0.15, 0.25, "#3b3f63", x, 1.03, z - 0.2);
     tube(0.12, 0.1, 0.24, "#ff8fa3", x + 0.8, 1.05, z + 0.15);
-    tube(0.4, 0.4, 0.18, "#8c9eea", x, 0.5, z + 1);
-    ball(0.4, "#8c9eea", x, 0.95, z + 1.3).scale.set(1, 1, 0.35);
+    tube(0.4, 0.4, 0.18, "#23262d", x, 0.5, z + 1);
+    ball(0.4, "#23262d", x, 0.95, z + 1.3).scale.set(1, 1, 0.35);
     tube(0.07, 0.25, 0.45, "#3b3f63", x, 0.22, z + 1);
     obstacles.push([x, z, 1.5, 0.85]);
   }
@@ -70,12 +70,12 @@
   plant(-9.3, -4.3); plant(5.3, -4.3); plant(5.3, 4.2);
 
   // Sofa
-  box(0.9, 0.4, 2.4, "#b9a4f0", -9.3, 0.35, 2.8);
-  box(0.3, 1, 2.4, "#a58ee8", -9.75, 0.65, 2.8);
-  [1.55, 4.05].forEach(z => tube(0.22, 0.22, 0.9, "#a58ee8", -9.3, 0.62, z).rotation.z = Math.PI / 2);
+  box(0.9, 0.4, 2.4, "#6b7280", -9.3, 0.35, 2.8);
+  box(0.3, 1, 2.4, "#4b5260", -9.75, 0.65, 2.8);
+  [1.55, 4.05].forEach(z => tube(0.22, 0.22, 0.9, "#4b5260", -9.3, 0.62, z).rotation.z = Math.PI / 2);
   obstacles.push([-9.3, 2.8, 0.7, 1.5]);
 
-  function sign(w, h, x, y, z, bg = "#1d2442", color = "#f2cd6b") {
+  function sign(w, h, x, y, z, bg = "#1b1e25", color = "#f5f6f8") {
     const c = document.createElement("canvas");
     c.width = 512; c.height = Math.round(512 * h / w);
     const g = c.getContext("2d"), tex = new THREE.CanvasTexture(c);
@@ -104,7 +104,7 @@
     m.material.transparent = true;
     m.material.opacity = 0.28;
     m.castShadow = false;
-    box(w + 0.04, 0.06, d + 0.04, "#d4af37", x, h, z);
+    box(w + 0.04, 0.06, d + 0.04, "#2b2e35", x, h, z);
     obstacles.push([x, z, w / 2 + 0.15, d / 2 + 0.15]);
   }
   [-1.6, 1.6].forEach(x => glass(0.08, 1.2, 1.7, x, -3));
@@ -113,13 +113,13 @@
   // Bilik CEO
   glass(0.1, 1.8, 2.6, -6, -3.7);
   glass(4, 1.8, 0.1, -8, -1);
-  box(3.4, 0.02, 2.8, "#7a2638", -8, 0.015, -3);
+  box(3.4, 0.02, 2.8, "#414957", -8, 0.015, -3);
   box(2.4, 0.18, 1.1, "#5a3322", -8, 0.9, -3.1);
   box(2.2, 0.8, 0.9, "#4a2a1d", -8, 0.4, -3.1);
   box(0.9, 1.5, 0.22, "#22222c", -8, 1.05, -4.3);
   box(0.8, 0.18, 0.7, "#22222c", -8, 0.6, -4);
   box(0.8, 0.5, 0.07, "#22222c", -8.5, 1.3, -3.2);
-  sign(0.9, 0.3, -7.6, 0.6, -2.63).write("KOMANDER");
+  sign(0.9, 0.3, -7.6, 0.6, -2.63).write("CEO");
   obstacles.push([-8, -3.5, 1.4, 1.1]);
 
   // Jam, papan news, rak fail, water dispenser, bekas makan kucing
@@ -154,25 +154,22 @@
   ["#ff8fa3", "#8fd3ff"].forEach((c, i) => tube(0.18, 0.22, 0.1, c, -4.8 + i * 0.5, 0.05, 4.4));
   obstacles.push([-5.3, -4.7, 0.6, 0.4], [5.5, -2.2, 0.4, 0.4]);
 
-  // Neon dan meja hologram
-  function neon(w, h, d, c, x, y, z, parent = scene) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c }));
-    m.position.set(x, y, z);
-    parent.add(m);
-    return m;
-  }
-  [0.25, 2.98].forEach((y, i) => {
-    const c = i ? "#35f2ff" : "#9b6bff";
-    neon(16, 0.05, 0.03, c, -2, y, -4.98);
-    neon(0.03, 0.05, 10, c, -9.98, y, 0);
+  // Lounge tengah
+  box(3, 0.02, 2.2, "#5b6472", 0, 0.015, 2.6);
+  tube(0.7, 0.7, 0.08, "#2b2e35", 0, 0.55, 2.6);
+  tube(0.08, 0.35, 0.5, "#2b2e35", 0, 0.27, 2.6);
+  box(0.45, 0.04, 0.32, "#c9ced8", 0, 0.62, 2.6);
+  obstacles.push([0, 2.6, 0.9, 0.9]);
+
+  // Dinding kaca penuh view bandar
+  [-4, 3.8].forEach(x => {
+    box(3, 2.5, 0.06, "#bcdcf2", x, 1.4, -4.93);
+    [0.7, 1.3, 1, 1.7, 1.2, 0.8].forEach((h, i) =>
+      box(0.4, h, 0.02, i % 2 ? "#6f87a8" : "#8aa0bd", x - 1.2 + i * 0.48, 0.15 + h / 2, -4.88));
+    [-1.5, -0.5, 0.5, 1.5].forEach(dx => box(0.05, 2.5, 0.05, "#2b2e35", x + dx, 1.4, -4.84));
   });
-  tube(0.9, 1.05, 0.5, "#39415f", 0, 0.25, 2.4);
-  neon(1.3, 0.03, 1.3, "#1c6f78", 0, 0.52, 2.4);
-  const holo = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1),
-    new THREE.MeshBasicMaterial({ color: "#35f2ff", wireframe: true }));
-  holo.position.set(0, 1.35, 2.4);
-  scene.add(holo);
-  obstacles.push([0, 2.4, 1.2, 1.2]);
+  // Panel kayu di dinding kiri
+  for (let z = 1.4; z <= 4.4; z += 0.3) box(0.06, 2.6, 0.12, "#8a6a4c", -9.97, 1.3, z - 4.9);
 
   // Dua kucing pejabat: oren dan calico
   function makeCat(base, spots, x, z) {
@@ -196,7 +193,6 @@
       .map(([lx, lz]) => tube(0.065, 0.065, 0.2, base, lx, 0.1, lz, g));
     const tail = tube(0.06, 0.08, 0.6, spots[1] || base, 0, 0.62, -0.45, g);
     tail.rotation.x = -0.6;
-    mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 20), "#14b88a", 0, 0.47, 0.29, g).rotation.x = Math.PI / 2;
     return { g, legs, tail, goal: null, wait: 0 };
   }
   const cats = [
@@ -209,14 +205,16 @@
   hero.position.set(0, 0, 0.8);
   scene.add(hero);
   const legs = [-0.17, 0.17].map(x => tube(0.12, 0.12, 0.4, "#3b3f63", x, 0.2, 0, hero));
-  tube(0.27, 0.4, 0.65, "#0f7a5a", 0, 0.7, 0, hero);
-  const bolt = (y, z) => [[0.04, 0.09, -0.5], [0, 0, 0.9], [-0.04, -0.09, -0.5]].forEach(([x, dy, r]) =>
-    box(0.06, 0.15, 0.05, "#ffd84a", x, y + dy, z, hero).rotation.z = r);
-  bolt(0.78, 0.35); bolt(0.78, -0.35);
-  tube(0.385, 0.4, 0.1, "#d4af37", 0, 0.44, 0, hero);
-  [-0.33, 0.33].forEach(x => ball(0.17, "#d4af37", x, 0.99, 0, hero).scale.set(1.1, 0.7, 1));
+  tube(0.27, 0.4, 0.65, "#2b303c", 0, 0.7, 0, hero);
+  box(0.2, 0.46, 0.05, "#ffffff", 0, 0.77, 0.31, hero).rotation.x = -0.2;
+  box(0.07, 0.36, 0.05, "#1f3a6e", 0, 0.73, 0.345, hero).rotation.x = -0.2;
+  [-1, 1].forEach(k => {
+    const lapel = box(0.09, 0.42, 0.05, "#1e222b", k * 0.13, 0.8, 0.33, hero);
+    lapel.rotation.set(-0.2, 0, -k * 0.22);
+  });
+  [0.62, 0.5].forEach(y => ball(0.028, "#0d0e12", 0, y, 0.385, hero));
   const arms = [-1, 1].map(s => {
-    const a = tube(0.09, 0.09, 0.5, "#0f7a5a", s * 0.4, 0.75, 0, hero);
+    const a = tube(0.09, 0.09, 0.5, "#2b303c", s * 0.4, 0.75, 0, hero);
     a.rotation.z = s * 0.45;
     return a;
   });
@@ -224,21 +222,17 @@
   head.position.y = 1.55;
   hero.add(head);
   ball(0.6, "#ffd9bd", 0, 0, 0, head);
-  mesh(new THREE.SphereGeometry(0.64, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), "#dfe7f5", 0, 0.03, -0.04, head).rotation.x = -0.35;
-  [[-0.35, 0.55, 0.15], [-0.12, 0.68, 0.2], [0.14, 0.7, 0.18], [0.37, 0.55, 0.12], [0, 0.66, -0.2], [-0.3, 0.52, -0.3], [0.3, 0.52, -0.3]]
-    .forEach(([x, y, z]) => {
-      const k = mesh(new THREE.ConeGeometry(0.16, 0.42, 6), "#dfe7f5", x, y, z, head);
-      k.rotation.set(z * 0.8, 0, -x * 1.2);
-    });
-  const visor = box(0.68, 0.17, 0.06, "#35f2ff", 0, 0, 0.66, head);
-  visor.material.emissive.set("#1497a8");
-  visor.material.transparent = true;
-  visor.material.opacity = 0.75;
+  mesh(new THREE.SphereGeometry(0.64, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), "#17151b", 0, 0.03, -0.04, head).rotation.x = -0.35;
+  const fringe = ball(0.3, "#17151b", 0.1, 0.52, 0.22, head);
+  fringe.scale.set(1.5, 0.5, 1);
+  fringe.rotation.z = -0.18;
   [-0.2, 0.2].forEach(x => {
-    ball(0.085, "#2b2b3a", x, -0.02, 0.56, head);
-    ball(0.028, "#ffffff", x + 0.03, 0.02, 0.64, head);
-    ball(0.09, "#ff9fae", x * 1.8, -0.19, 0.47, head).scale.set(1, 0.6, 0.4);
+    ball(0.075, "#2b2b3a", x, -0.02, 0.56, head);
+    ball(0.025, "#ffffff", x + 0.025, 0.015, 0.63, head);
+    box(0.18, 0.035, 0.03, "#17151b", x, 0.13, 0.57, head);
+    mesh(new THREE.TorusGeometry(0.13, 0.014, 8, 24), "#3a3d45", x, -0.02, 0.66, head);
   });
+  box(0.14, 0.018, 0.018, "#3a3d45", 0, 0, 0.66, head);
   box(0.16, 0.035, 0.04, "#b5525c", 0, -0.22, 0.56, head);
 
   function label(text, bg, width) {
@@ -259,100 +253,6 @@
   bubble.position.y = 3.1;
   bubble.visible = false;
   hero.add(name, bubble);
-
-  // ===== Tema pejabat =====
-  const solid = [], neons = [];
-  scene.traverse(o => {
-    if (!o.isMesh) return;
-    let p = o; while (p && p !== hero) p = p.parent;
-    if (p) return; // baju Marzuki kekal
-    if (o.material.isMeshLambertMaterial) { o.userData.base = "#" + o.material.color.getHexString(); solid.push(o); }
-    else if (!o.material.map) neons.push(o);
-  });
-  const pent = new THREE.Group(), dojo = new THREE.Group(), sub = new THREE.Group();
-  scene.add(pent, dojo, sub);
-  const flat = (geo, color, x, y, z, parent) => {
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
-    m.position.set(x, y, z); parent.add(m); return m;
-  };
-  const panel = (w, h, d, c, x, y, z, g) => flat(new THREE.BoxGeometry(w, h, d), c, x, y, z, g);
-  [-4, 3.8].forEach(x => {
-    // Penthouse: view bandar malam berbingkai emas
-    panel(2.2, 1.6, 0.02, "#d4af37", x, 1.8, -4.9, pent);
-    panel(2.06, 1.46, 0.02, "#101c46", x, 1.8, -4.88, pent);
-    [0.6, 1, 0.75, 1.2, 0.85].forEach((h, i) => {
-      const bx = x - 0.8 + i * 0.4;
-      panel(0.34, h, 0.01, "#060a1a", bx, 1.1 + h / 2, -4.86, pent);
-      for (let y = 1.22; y < 1.05 + h; y += 0.2) panel(0.07, 0.07, 0.01, "#ffd97a", bx, y, -4.85, pent);
-    });
-    // Dojo: pintu shoji
-    panel(2.3, 2.5, 0.04, "#f7f0dc", x, 1.35, -4.86, dojo);
-    [-1.15, -0.38, 0.38, 1.15].forEach(dx => panel(0.07, 2.5, 0.02, "#5a3a22", x + dx, 1.35, -4.83, dojo));
-    [0.1, 0.72, 1.35, 1.98, 2.6].forEach(y => panel(2.36, 0.06, 0.02, "#5a3a22", x, y, -4.83, dojo));
-    // Kapal selam: tingkap bulat
-    flat(new THREE.CircleGeometry(0.78, 32), "#0b4a63", x, 1.8, -4.86, sub);
-    flat(new THREE.TorusGeometry(0.8, 0.1, 8, 32), "#a8894f", x, 1.8, -4.84, sub);
-  });
-  // Patung bull emas
-  box(0.9, 0.6, 0.9, "#111118", -9, 0.3, 0.1, pent);
-  box(0.4, 0.38, 0.7, "#e6bd45", -9, 1, 0.1, pent);
-  box(0.3, 0.3, 0.3, "#e6bd45", -9, 1.14, 0.55, pent);
-  [-1, 1].forEach(k => {
-    mesh(new THREE.ConeGeometry(0.06, 0.3, 8), "#e6bd45", -9 + k * 0.22, 1.36, 0.55, pent).rotation.z = -k * 0.8;
-    [-0.24, 0.24].forEach(z => box(0.1, 0.25, 0.1, "#e6bd45", -9 + k * 0.13, 0.72, 0.1 + z, pent));
-  });
-  obstacles.push([-9, 0.1, 0.6, 0.6]);
-  // Pokok sakura
-  [[5.3, -4.3], [5.3, 4.2], [-9.3, 4.3]].forEach(([x, z]) => {
-    tube(0.1, 0.18, 1.8, "#5a3a2e", x, 0.9, z, dojo);
-    [[0, 2.1, 0], [0.4, 1.8, 0], [-0.4, 1.85, 0.1], [0, 1.8, 0.4], [-0.1, 1.9, -0.35]]
-      .forEach(([dx, y, dz]) => ball(0.38, "#ffb3cd", x + dx, y, z + dz, dojo));
-  });
-  // Radar, lampu amaran dan papan amaran
-  flat(new THREE.CircleGeometry(0.95, 40), "#052b1d", 0, 1.9, -4.83, sub);
-  [0.32, 0.63, 0.93].forEach(r => flat(new THREE.TorusGeometry(r, 0.012, 6, 40), "#35e08f", 0, 1.9, -4.82, sub));
-  const sweep = new THREE.Group();
-  sweep.position.set(0, 1.9, -4.8);
-  sub.add(sweep);
-  panel(0.92, 0.035, 0.01, "#8dffc4", 0.46, 0, 0, sweep);
-  const beacons = [-6, -2, 2, 5.5].map(x => flat(new THREE.SphereGeometry(0.14, 16, 12), "#ff3347", x, 2.85, -4.85, sub));
-  const alarm = sign(3.6, 0.5, -4, 0.55, -4.8, "#3a0710", "#ff6b78");
-  alarm.write("MENGIMBAS NEWS...");
-  sub.add(alarm.m);
-
-  const themes = {
-    penthouse: { name: "Penthouse Malam", bg: "#0b0d14", group: pent, map: { "#262b40": "#2a2a33",
-      "#2a8f86": "#a88c45", "#171d38": "#1b2238", "#1d1838": "#4a2d20", "#39415f": "#4a2a1d" } },
-    dojo: { name: "Dojo Samurai", bg: "#3a2a24", group: dojo, map: { "#262b40": "#c9c07a",
-      "#2a8f86": "#2f4a32", "#171d38": "#e9dcc0", "#1d1838": "#d9c7a3", "#39415f": "#6b4226", "#d4af37": "#8c2f2f" } },
-    kapal: { name: "Kapal Selam", bg: "#02080c", group: sub, map: { "#262b40": "#25343a",
-      "#2a8f86": "#46606a", "#171d38": "#17303a", "#1d1838": "#142730", "#39415f": "#3d5560", "#d4af37": "#a8894f" } }
-  };
-  const bar = document.createElement("div");
-  bar.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
-  canvas.parentElement.after(bar);
-  const buttons = {};
-  function setTheme(id) {
-    if (!themes[id]) id = "penthouse";
-    const th = themes[id];
-    scene.background.set(th.bg);
-    solid.forEach(o => o.material.color.set(th.map[o.userData.base] || o.userData.base));
-    neons.forEach(o => o.visible = id === "kapal");
-    Object.values(themes).forEach(v => v.group.visible = v === th);
-    Object.entries(buttons).forEach(([k, b]) => b.style.background = k === id ? "#e8b96f" : "#e6e9f2");
-    try { localStorage.setItem("tema", id); } catch {}
-  }
-  Object.entries(themes).forEach(([id, th]) => {
-    const b = buttons[id] = document.createElement("button");
-    b.type = "button";
-    b.textContent = th.name;
-    b.style.cssText = "border:0;border-radius:8px;padding:8px 14px;color:#1b2038;font-weight:700;cursor:pointer";
-    b.onclick = () => setTheme(id);
-    bar.appendChild(b);
-  });
-  let saved = "penthouse";
-  try { saved = localStorage.getItem("tema") || saved; } catch {}
-  setTheme(saved);
 
   const keys = {};
   let target = null, wave = 0, last = 0;
@@ -495,18 +395,6 @@
       }
       c.legs.forEach((l, i) => l.position.y = 0.1 + (walking ? Math.max(0, Math.sin(t * 10 + (i % 3 ? Math.PI : 0))) * 0.07 : 0));
     });
-    holo.rotation.y = t * 0.6;
-    if (sub.visible) {
-      sweep.rotation.z = -t * 2;
-      const high = scene.userData.high || 0;
-      const blink = high > 0 && Math.sin(t * 5) > 0;
-      beacons.forEach(b => b.material.color.set(blink ? "#ff3347" : "#4a1218"));
-      if (scene.userData.high !== undefined && scene.userData.shown !== high) {
-        scene.userData.shown = high;
-        alarm.write(high ? "AMARAN: " + high + " NEWS HIGH IMPACT" : "TIADA HIGH IMPACT DIKESAN");
-      }
-      alarm.m.visible = true;
-    }
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
