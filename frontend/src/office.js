@@ -1,81 +1,41 @@
 (() => {
   const canvas = document.getElementById("office");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  // Render ikut saiz sebenar di skrin, sekurang-kurangnya 2x supaya tajam
+  renderer.shadowMap.enabled = true;
   canvas.style.imageRendering = "auto";
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#141a33");
+  const camera = new THREE.OrthographicCamera(-11, 11, 7, -7, 0.1, 100);
+  camera.position.set(12, 11.5, 12);
+  camera.lookAt(0, 0.8, 0);
   function resize() {
+    const w = canvas.clientWidth, a = 1.6;
     renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 2), 3));
-    renderer.setSize(canvas.clientWidth, canvas.clientWidth * 0.625, false);
+    renderer.setSize(w, w / a, false);
   }
   new ResizeObserver(resize).observe(canvas);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#dfe3ea");
-  const camera = new THREE.OrthographicCamera(-10.4, 10.4, 6.5, -6.5, 0.1, 100);
-  camera.position.set(10, 11, 12);
-  camera.lookAt(-2, 0.8, 0);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#b89bb0", 0.75));
-  const sun = new THREE.DirectionalLight("#fff1dc", 0.55);
+  camera.left = -11; camera.right = 11; camera.top = 6.9; camera.bottom = -6.9;
+  camera.updateProjectionMatrix();
+  scene.add(new THREE.HemisphereLight("#fff6e8", "#7a6a80", 0.75));
+  const sun = new THREE.DirectionalLight("#ffdca8", 0.55);
   sun.position.set(5, 12, 8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
+  Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13 });
   scene.add(sun);
 
-  const mat = c => new THREE.MeshLambertMaterial({ color: c });
-  function mesh(geo, color, x, y, z, parent = scene) {
-    const m = new THREE.Mesh(geo, mat(color));
+  function mesh(geo, c, x, y, z, p = scene) {
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: c }));
     m.position.set(x, y, z);
     m.castShadow = m.receiveShadow = true;
-    parent.add(m);
+    p.add(m);
     return m;
   }
   const box = (w, h, d, c, x, y, z, p) => mesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, p);
-  const ball = (r, c, x, y, z, p) => mesh(new THREE.SphereGeometry(r, 24, 18), c, x, y, z, p);
-  const tube = (a, b, h, c, x, y, z, p) => mesh(new THREE.CylinderGeometry(a, b, h, 20), c, x, y, z, p);
+  const ball = (r, c, x, y, z, p) => mesh(new THREE.SphereGeometry(r, 18, 14), c, x, y, z, p);
+  const tube = (a, b, h, c, x, y, z, p) => mesh(new THREE.CylinderGeometry(a, b, h, 18), c, x, y, z, p);
 
-  // Bilik
-  const floor = box(16, 0.3, 10, "#c9a57c", -2, -0.15, 0);
-  for (let x = -9; x < 6; x++) box(0.03, 0.01, 10, "#b8946c", x, 0.006, 0);
-  box(16.3, 3, 0.3, "#eceef2", -2.15, 1.5, -5.15);
-  box(0.3, 3, 10, "#d9dce2", -10.15, 1.5, 0);
-  // Tingkap dan papan chart
-  [-4, 3.8].forEach(x => { box(2, 1.4, 0.1, "#ffffff", x, 1.8, -4.97); box(1.8, 1.2, 0.12, "#8fd3ff", x, 1.8, -4.96); });
-  box(3, 1.6, 0.12, "#3b3f63", 0, 1.9, -4.95);
-  [0.4, 0.7, 0.5, 0.9, 0.75, 1.1].forEach((h, i) =>
-    box(0.18, h, 0.05, i % 3 === 2 ? "#ff8fa3" : "#7ee2b8", -1 + i * 0.4, 1.35 + h / 2, -4.87));
-
-  const obstacles = [];
-  function desk(x, z) {
-    box(2.4, 0.16, 1.1, "#f4f4f2", x, 0.85, z);
-    [-1.05, 1.05].forEach(dx => [-0.4, 0.4].forEach(dz => tube(0.08, 0.06, 0.8, "#2b2e35", x + dx, 0.4, z + dz)));
-    box(0.95, 0.6, 0.08, "#3b3f63", x, 1.45, z - 0.2);
-    box(0.83, 0.48, 0.1, "#8fe8d2", x, 1.45, z - 0.19);
-    tube(0.04, 0.15, 0.25, "#3b3f63", x, 1.03, z - 0.2);
-    tube(0.12, 0.1, 0.24, "#ff8fa3", x + 0.8, 1.05, z + 0.15);
-    tube(0.4, 0.4, 0.18, "#23262d", x, 0.5, z + 1);
-    ball(0.4, "#23262d", x, 0.95, z + 1.3).scale.set(1, 1, 0.35);
-    tube(0.07, 0.25, 0.45, "#3b3f63", x, 0.22, z + 1);
-    obstacles.push([x, z, 1.5, 0.85]);
-  }
-  desk(0, -3); desk(-3.6, 0); desk(3.6, 0);
-
-  function plant(x, z) {
-    tube(0.3, 0.22, 0.45, "#ffffff", x, 0.23, z);
-    [[0, 0.75, 0], [0.22, 0.6, 0.05], [-0.2, 0.62, 0.1]].forEach(p => ball(0.28, "#66c48a", x + p[0], p[1], z + p[2]));
-    obstacles.push([x, z, 0.4, 0.4]);
-  }
-  plant(-9.3, -4.3); plant(5.3, -4.3); plant(5.3, 4.2);
-
-  // Sofa
-  box(0.9, 0.4, 2.4, "#6b7280", -9.3, 0.35, 2.8);
-  box(0.3, 1, 2.4, "#4b5260", -9.75, 0.65, 2.8);
-  [1.55, 4.05].forEach(z => tube(0.22, 0.22, 0.9, "#4b5260", -9.3, 0.62, z).rotation.z = Math.PI / 2);
-  obstacles.push([-9.3, 2.8, 0.7, 1.5]);
-
-  function sign(w, h, x, y, z, bg = "#1b1e25", color = "#f5f6f8") {
+  function sign(w, h, x, y, z, bg, color) {
     const c = document.createElement("canvas");
     c.width = 512; c.height = Math.round(512 * h / w);
     const g = c.getContext("2d"), tex = new THREE.CanvasTexture(c);
@@ -85,184 +45,174 @@
     const write = (...lines) => {
       g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
       g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle";
-      const size = Math.min(c.height / lines.length * 0.62, 56);
-      g.font = `bold ${size}px sans-serif`;
+      g.font = `bold ${Math.min(c.height / lines.length * 0.62, 60)}px sans-serif`;
       lines.forEach((t, i) => g.fillText(t, 256, c.height * (i + 0.5) / lines.length, 490));
       tex.needsUpdate = true;
     };
     return { m, write };
   }
 
-  // Signboard dan papan nama
-  sign(3.4, 0.42, 0, 2.82, -4.86).write("HQM TRADING DESK");
-  [[-0.75, -3, "Marzuki"], [-3.6, 0, "Coming soon"], [3.6, 0, "Coming soon"]]
-    .forEach(([x, z, n]) => sign(0.8, 0.22, x, 0.82, z + 0.57).write(n));
+  // Lantai jubin dan dinding
+  const floor = box(16, 0.3, 12, "#d9cdb8", 0, -0.15, 0);
+  for (let x = -7; x < 8; x++) box(0.025, 0.01, 12, "#b9ab95", x, 0.006, 0);
+  for (let z = -5; z < 6; z++) box(16, 0.01, 0.025, "#b9ab95", 0, 0.007, z);
+  box(16.3, 3.2, 0.3, "#2f8f6b", -0.15, 1.6, -6.15);
+  box(0.3, 3.2, 12, "#f2e2b6", -8.15, 1.6, 0);
+  sign(6.5, 0.7, -2.5, 2.75, -5.98, "#ffd23f", "#8a1c1c").write("RESTORAN MAMAK HQM MAJU");
+  sign(2.4, 1.2, 5, 2.2, -5.98, "#20241f", "#f5f5ec").write("Teh Tarik", "Roti Canai", "Nasi Kandar");
+  for (let i = 0; i < 22; i++)
+    ball(0.07, ["#ffd23f", "#ff6b6b", "#6fe3ff"][i % 3], -7.6 + i * 0.73, 3.3 - Math.sin(i * 0.9) * 0.08, -5.9)
+      .material.emissive.set("#806020");
 
-  // Partition kaca
-  function glass(w, h, d, x, z) {
-    const m = box(w, h, d, "#bfe8ff", x, h / 2, z);
-    m.material.transparent = true;
-    m.material.opacity = 0.28;
-    m.castShadow = false;
-    box(w + 0.04, 0.06, d + 0.04, "#2b2e35", x, h, z);
-    obstacles.push([x, z, w / 2 + 0.15, d / 2 + 0.15]);
+  // Orang
+  function person(shirt, x, z, ry, sit, opt = {}) {
+    const g = new THREE.Group();
+    g.position.set(x, sit ? 0.25 : 0, z);
+    g.rotation.y = ry;
+    scene.add(g);
+    const legs = [-0.17, 0.17].map(lx => {
+      const l = tube(0.11, 0.11, 0.4, "#2e3346", lx, sit ? 0.45 : 0.2, sit ? 0.24 : 0, g);
+      l.rotation.x = sit ? -Math.PI / 2 : 0;
+      return l;
+    });
+    tube(0.26, 0.38, 0.65, shirt, 0, 0.7, 0, g);
+    const arms = [-1, 1].map(k => {
+      const a = tube(0.085, 0.085, 0.5, shirt, k * 0.38, 0.75, 0.1, g);
+      a.rotation.set(-1.1, 0, k * 0.2);
+      return a;
+    });
+    const head = new THREE.Group();
+    head.position.y = 1.5;
+    g.add(head);
+    ball(0.52, opt.skin || "#f0c09a", 0, 0, 0, head);
+    const hair = opt.hair || "#1d1a1f";
+    mesh(new THREE.SphereGeometry(0.56, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), hair, 0, 0.02, -0.04, head).rotation.x = -0.35;
+    if (opt.long) box(0.82, 0.7, 0.2, hair, 0, -0.22, -0.43, head);
+    [-0.18, 0.18].forEach(ex => {
+      ball(0.065, "#24222c", ex, -0.02, 0.49, head);
+      if (opt.glasses) mesh(new THREE.TorusGeometry(0.12, 0.013, 8, 20), "#2b2e35", ex, -0.02, 0.57, head);
+    });
+    box(0.14, 0.03, 0.03, "#a84c55", 0, -0.19, 0.49, head);
+    return { g, legs, arms, head, sit };
   }
-  [-1.6, 1.6].forEach(x => glass(0.08, 1.2, 1.7, x, -3));
-  [-3.6, 3.6].forEach(x => glass(2.6, 1.1, 0.08, x, -0.9));
 
-  // Bilik CEO
-  glass(0.1, 1.8, 2.6, -6, -3.7);
-  glass(4, 1.8, 0.1, -8, -1);
-  box(3.4, 0.02, 2.8, "#414957", -8, 0.015, -3);
-  box(2.4, 0.18, 1.1, "#5a3322", -8, 0.9, -3.1);
-  box(2.2, 0.8, 0.9, "#4a2a1d", -8, 0.4, -3.1);
-  box(0.9, 1.5, 0.22, "#22222c", -8, 1.05, -4.3);
-  box(0.8, 0.18, 0.7, "#22222c", -8, 0.6, -4);
-  box(0.8, 0.5, 0.07, "#22222c", -8.5, 1.3, -3.2);
-  sign(0.9, 0.3, -7.6, 0.6, -2.63).write("CEO");
-  obstacles.push([-8, -3.5, 1.4, 1.1]);
+  // Meja bulat, bangku plastik
+  const obstacles = [];
+  function table(x, z) {
+    tube(0.95, 0.95, 0.08, "#c7ccd4", x, 0.85, z);
+    tube(0.09, 0.3, 0.82, "#777e8a", x, 0.41, z);
+    obstacles.push([x, z, 1.05, 1.05]);
+  }
+  const stool = (x, z, c) => tube(0.28, 0.34, 0.52, c, x, 0.26, z);
+  function laptop(x, z) {
+    box(0.7, 0.04, 0.46, "#3a3f4b", x, 0.92, z - 0.35);
+    box(0.7, 0.42, 0.04, "#3a3f4b", x, 1.13, z - 0.08);
+    box(0.62, 0.34, 0.01, "#7ff0c8", x, 1.13, z - 0.105).material.emissive.set("#2a8066");
+    tube(0.11, 0.09, 0.24, "#d98c3f", x + 0.58, 1.01, z - 0.2);
+  }
+  table(0, 0.3); stool(0, -1, "#d8403a"); laptop(0, 0.3);
+  table(4.5, -0.6); stool(4.5, -1.9, "#d8403a"); laptop(4.5, -0.6);
 
-  // Jam, papan news, rak fail, water dispenser, bekas makan kucing
-  const clock = sign(1.2, 0.5, -9.98, 2.4, 0.2, "#111118", "#7ee2b8");
-  const tick = () => clock.write(new Date().toLocaleTimeString("en-GB",
-    { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit" }));
-  const board = sign(3, 1.2, -9.98, 2, 2.8);
-  clock.m.rotation.y = board.m.rotation.y = Math.PI / 2;
+  // Pelanggan tengah makan
+  const eaters = [];
+  [[-4.8, -0.8], [-4.5, 3.3], [0.6, 3.8], [5, 3]].forEach(([x, z], t) => {
+    table(x, z);
+    [-1, 1].forEach((k, i) => {
+      stool(x + k * 1.25, z, t % 2 ? "#d8403a" : "#2f8f6b");
+      eaters.push(person(["#e86f51", "#4a7bd0", "#8d5fb8", "#e3a93c", "#3fa79a", "#d65a86", "#6b7a8f", "#b5543f"][t * 2 + i],
+        x + k * 1.25, z, -k * Math.PI / 2, true,
+        { long: (t + i) % 3 === 0, skin: (t + i) % 2 ? "#c98e68" : "#f0c09a" }));
+      tube(0.3, 0.24, 0.05, "#ffffff", x + k * 0.45, 0.92, z);
+      ball(0.14, "#d9a441", x + k * 0.45, 0.97, z).scale.y = 0.5;
+      tube(0.09, 0.07, 0.22, "#d98c3f", x + k * 0.45, 1.0, z + 0.45);
+    });
+  });
+
+  // Dapur: kuali berapi, roti canai, teh tarik
+  box(9, 1, 0.9, "#aeb5bf", -2.8, 0.5, -4.4);
+  box(9.1, 0.08, 1, "#dfe3e8", -2.8, 1.04, -4.4);
+  obstacles.push([-2.8, -4.9, 4.7, 1.2], [5, -4.9, 2, 1.2]);
+  const wok = person("#ffffff", -5.6, -5.2, 0, false, { skin: "#c98e68" });
+  tube(0.48, 0.25, 0.22, "#2a2a30", -5.6, 1.2, -4.4);
+  const flames = [-0.2, 0, 0.2].map(dx => mesh(new THREE.ConeGeometry(0.11, 0.35, 8), "#ff7a1a", -5.6 + dx, 1.12, -4.05));
+  flames.forEach(f => f.material.emissive.set("#c24a00"));
+  const roti = person("#ffffff", -2.8, -5.2, 0, false, {});
+  tube(0.6, 0.6, 0.07, "#33343a", -2.8, 1.12, -4.4);
+  const dough = tube(0.32, 0.32, 0.05, "#f1dca0", -2.8, 1.2, -4.4);
+  const teh = person("#d8403a", 0.2, -5.2, 0, false, { skin: "#b77d57" });
+  const cupA = tube(0.13, 0.11, 0.26, "#c9ced8", -0.12, 1.9, -4.6);
+  const cupB = tube(0.13, 0.11, 0.26, "#c9ced8", 0.52, 1.25, -4.6);
+  const pour = tube(0.035, 0.035, 1, "#c47a3a", 0.2, 1.55, -4.6);
+  box(2.6, 1.1, 0.9, "#8a5a3a", 5, 0.55, -4.6);
+  [4.2, 4.7, 5.3, 5.8].forEach((x, i) => tube(0.18, 0.18, 0.5, ["#ff8a3d", "#c23b5a", "#8ac24a", "#7a4a2b"][i], x, 1.36, -4.6));
+
+  // Asap
+  const steam = [];
+  [[-5.6, -4.4, 9], [-2.8, -4.4, 4], [5, -4.6, 3], [-4.5, 3.3, 2], [5, 3, 2]].forEach(([x, z, n]) => {
+    for (let i = 0; i < n; i++) {
+      const m = ball(0.13, "#ffffff", x, 1.3, z);
+      m.material.transparent = true;
+      m.castShadow = false;
+      steam.push({ m, x, z, o: i / n });
+    }
+  });
+
+  // TV bola, papan news, jam
+  box(0.08, 1.3, 2.2, "#111216", -7.95, 2.2, -3);
+  box(0.06, 1.12, 2, "#2e9b4f", -7.9, 2.2, -3);
+  box(0.02, 1.1, 0.04, "#ffffff", -7.86, 2.2, -3);
+  const ballTv = ball(0.07, "#ffffff", -7.83, 2.2, -3);
+  const board = sign(3.4, 1.2, -7.98, 2.1, 1.2, "#ffffff", "#8a1c1c");
+  const clock = sign(1.3, 0.55, -7.98, 2.4, 4.3, "#111216", "#7ff0c8");
+  board.m.rotation.y = clock.m.rotation.y = Math.PI / 2;
+  const zone = { timeZone: "Asia/Kuala_Lumpur" };
+  const hm = d => d.toLocaleTimeString("en-GB", { ...zone, hour: "2-digit", minute: "2-digit" });
+  const tick = () => clock.write(hm(new Date()));
   async function loadBoard() {
     try {
       const res = await fetch("/api/news"), data = await res.json();
       if (!res.ok) throw new Error();
-      const zone = { timeZone: "Asia/Kuala_Lumpur" };
-      const today = new Date().toLocaleDateString("en-CA", zone);
-      const high = data.filter(e => e.impact === "High" &&
-        new Date(e.date).toLocaleDateString("en-CA", zone) === today);
-      const next = high.filter(e => new Date(e.date) > new Date())
-        .sort((a, b) => new Date(a.date) - new Date(b.date))[0];
-      scene.userData.high = high.length;
-      board.write("HIGH IMPACT HARI NI: " + high.length, next
-        ? "Seterusnya " + new Date(next.date).toLocaleTimeString("en-GB", { ...zone, hour: "2-digit", minute: "2-digit" }) + " " + next.country
-        : "Tiada lagi selepas ini");
+      const day = d => d.toLocaleDateString("en-CA", zone);
+      const high = data.filter(e => e.impact === "High" && day(new Date(e.date)) === day(new Date()));
+      const next = high.map(e => ({ ...e, at: new Date(e.date) })).filter(e => e.at > new Date())
+        .sort((a, b) => a.at - b.at)[0];
+      board.write("HIGH IMPACT HARI NI: " + high.length,
+        next ? "Seterusnya " + hm(next.at) + " " + next.country : "Tiada lagi selepas ini");
     } catch { board.write("News tak dapat diambil"); }
   }
   tick(); loadBoard();
   setInterval(tick, 15000);
   setInterval(loadBoard, 600000);
-  box(1, 1.5, 0.5, "#8b93b5", -5.3, 0.75, -4.7);
-  [0.4, 0.8, 1.2].forEach(y => box(0.8, 0.04, 0.05, "#3b3f63", -5.3, y, -4.43));
-  box(0.5, 1, 0.5, "#ffffff", 5.5, 0.5, -2.2);
-  tube(0.22, 0.22, 0.45, "#8fd3ff", 5.5, 1.22, -2.2);
-  ["#ff8fa3", "#8fd3ff"].forEach((c, i) => tube(0.18, 0.22, 0.1, c, -4.8 + i * 0.5, 0.05, 4.4));
-  obstacles.push([-5.3, -4.7, 0.6, 0.4], [5.5, -2.2, 0.4, 0.4]);
 
-  // Lounge tengah
-  box(3, 0.02, 2.2, "#5b6472", 0, 0.015, 2.6);
-  tube(0.7, 0.7, 0.08, "#2b2e35", 0, 0.55, 2.6);
-  tube(0.08, 0.35, 0.5, "#2b2e35", 0, 0.27, 2.6);
-  box(0.45, 0.04, 0.32, "#c9ced8", 0, 0.62, 2.6);
-  obstacles.push([0, 2.6, 0.9, 0.9]);
-
-  // Dinding kaca penuh view bandar
-  [-4, 3.8].forEach(x => {
-    box(3, 2.5, 0.06, "#bcdcf2", x, 1.4, -4.93);
-    [0.7, 1.3, 1, 1.7, 1.2, 0.8].forEach((h, i) =>
-      box(0.4, h, 0.02, i % 2 ? "#6f87a8" : "#8aa0bd", x - 1.2 + i * 0.48, 0.15 + h / 2, -4.88));
-    [-1.5, -0.5, 0.5, 1.5].forEach(dx => box(0.05, 2.5, 0.05, "#2b2e35", x + dx, 1.4, -4.84));
-  });
-  // Panel kayu di dinding kiri
-  for (let z = 1.4; z <= 4.4; z += 0.3) box(0.06, 2.6, 0.12, "#8a6a4c", -9.97, 1.3, z - 4.9);
-
-  // Dua kucing pejabat: oren dan calico
-  function makeCat(base, spots, x, z) {
+  // Kucing mamak dan pelayan
+  const cats = [["#ffa342", -2, 2], ["#fff7ec", 3, 1.2]].map(([c, x, z], i) => {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     scene.add(g);
-    ball(0.32, base, 0, 0.34, 0, g).scale.set(1, 0.8, 1.3);
-    ball(0.27, base, 0, 0.64, 0.32, g);
-    [-0.15, 0.15].forEach((ex, i) => {
-      mesh(new THREE.ConeGeometry(0.1, 0.18, 4), spots[i] || base, ex, 0.91, 0.32, g);
-      ball(0.035, "#2b2b3a", ex * 0.7, 0.68, 0.57, g);
-    });
-    ball(0.035, "#ff8fa3", 0, 0.6, 0.59, g);
-    if (spots.length) {
-      ball(0.19, spots[0], 0.13, 0.47, 0.1, g).scale.set(1, 0.7, 1.1);
-      ball(0.19, spots[1], -0.14, 0.45, -0.18, g).scale.set(1, 0.7, 1.1);
-      ball(0.13, spots[0], 0.13, 0.78, 0.37, g);
-      ball(0.13, spots[1], -0.14, 0.76, 0.34, g);
-    }
-    const legs = [[-0.17, 0.2], [0.17, 0.2], [-0.17, -0.22], [0.17, -0.22]]
-      .map(([lx, lz]) => tube(0.065, 0.065, 0.2, base, lx, 0.1, lz, g));
-    const tail = tube(0.06, 0.08, 0.6, spots[1] || base, 0, 0.62, -0.45, g);
-    tail.rotation.x = -0.6;
-    return { g, legs, tail, goal: null, wait: 0 };
-  }
-  const cats = [
-    makeCat("#ffa342", [], 2.8, 3.2),
-    makeCat("#fff7ec", ["#f29a38", "#35303a"], -2.5, 3)
+    ball(0.28, c, 0, 0.28, 0, g).scale.set(1, 0.8, 1.3);
+    ball(0.23, c, 0, 0.54, 0.28, g);
+    [-0.13, 0.13].forEach(ex => mesh(new THREE.ConeGeometry(0.09, 0.16, 4), i ? "#35303a" : c, ex, 0.77, 0.28, g));
+    if (i) ball(0.17, "#f29a38", 0.11, 0.39, 0, g);
+    return { g, x, z };
+  });
+  const waiter = person("#22252e", 0, 1.9, 0, false, { skin: "#c98e68" });
+  tube(0.34, 0.34, 0.04, "#c9ced8", 0, 1.02, 0.55, waiter.g);
+  [-0.14, 0.14].forEach(x => tube(0.08, 0.07, 0.2, "#d98c3f", x, 1.14, 0.55, waiter.g));
+
+  // Staff HQM
+  const staff = [
+    { name: "Marzuki", p: person("#f4f6fa", 0, -1, 0, true, { glasses: true }) },
+    { name: "Lydia", p: person("#7b4fc0", 4.5, -1.9, 0, true, { long: true, hair: "#4a2b22" }) }
   ];
-
-  // Marzuki (chibi)
-  const hero = new THREE.Group();
-  hero.position.set(0, 0, 0.8);
-  scene.add(hero);
-  const legs = [-0.17, 0.17].map(x => tube(0.12, 0.12, 0.4, "#3b3f63", x, 0.2, 0, hero));
-  tube(0.27, 0.4, 0.65, "#2b303c", 0, 0.7, 0, hero);
-  box(0.2, 0.46, 0.05, "#ffffff", 0, 0.77, 0.31, hero).rotation.x = -0.2;
-  box(0.07, 0.36, 0.05, "#1f3a6e", 0, 0.73, 0.345, hero).rotation.x = -0.2;
-  [-1, 1].forEach(k => {
-    const lapel = box(0.09, 0.42, 0.05, "#1e222b", k * 0.13, 0.8, 0.33, hero);
-    lapel.rotation.set(-0.2, 0, -k * 0.22);
+  box(0.08, 0.36, 0.05, "#1f3a6e", 0, 0.73, 0.34, staff[0].p.g).rotation.x = -0.2;
+  staff.forEach(s => {
+    const tag = sign(1.5, 0.32, 0, 2.35, 0, "#ffe08a", "#2b2b3a");
+    tag.write(s.name);
+    s.tag = tag.m;
+    s.p.g.add(tag.m);
+    s.tag.quaternion.copy(camera.quaternion);
+    s.wave = 0;
   });
-  [0.62, 0.5].forEach(y => ball(0.028, "#0d0e12", 0, y, 0.385, hero));
-  const arms = [-1, 1].map(s => {
-    const a = tube(0.09, 0.09, 0.5, "#2b303c", s * 0.4, 0.75, 0, hero);
-    a.rotation.z = s * 0.45;
-    return a;
-  });
-  const head = new THREE.Group();
-  head.position.y = 1.55;
-  hero.add(head);
-  ball(0.6, "#ffd9bd", 0, 0, 0, head);
-  mesh(new THREE.SphereGeometry(0.64, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), "#17151b", 0, 0.03, -0.04, head).rotation.x = -0.35;
-  const fringe = ball(0.3, "#17151b", 0.1, 0.52, 0.22, head);
-  fringe.scale.set(1.5, 0.5, 1);
-  fringe.rotation.z = -0.18;
-  [-0.2, 0.2].forEach(x => {
-    ball(0.075, "#2b2b3a", x, -0.02, 0.56, head);
-    ball(0.025, "#ffffff", x + 0.025, 0.015, 0.63, head);
-    box(0.18, 0.035, 0.03, "#17151b", x, 0.13, 0.57, head);
-    mesh(new THREE.TorusGeometry(0.13, 0.014, 8, 24), "#3a3d45", x, -0.02, 0.66, head);
-  });
-  box(0.14, 0.018, 0.018, "#3a3d45", 0, 0, 0.66, head);
-  box(0.16, 0.035, 0.04, "#b5525c", 0, -0.22, 0.56, head);
-
-  function label(text, bg, width) {
-    const c = document.createElement("canvas");
-    c.width = 512; c.height = 112;
-    const g = c.getContext("2d");
-    g.fillStyle = bg; g.fillRect(0, 0, 512, 112);
-    g.fillStyle = "#2b2b3a"; g.font = "bold 46px sans-serif";
-    g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText(text, 256, 58);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
-    s.scale.set(width, width * 112 / 512, 1);
-    return s;
-  }
-  const name = label("Marzuki Si Petir", "#ffe3a3", 2);
-  name.position.y = 2.55;
-  const bubble = label("Hai, boss!", "#ffffff", 1.8);
-  bubble.position.y = 3.1;
-  bubble.visible = false;
-  hero.add(name, bubble);
-
-  const keys = {};
-  let target = null, wave = 0, last = 0;
-  const typing = e => e.target.matches("input, textarea");
-  addEventListener("keydown", e => {
-    if (typing(e) || !/^(Key[WASD]|Arrow)/.test(e.code)) return;
-    keys[e.code] = true; target = null; e.preventDefault();
-  });
-  addEventListener("keyup", e => keys[e.code] = false);
-  addEventListener("blur", () => Object.keys(keys).forEach(k => keys[k] = false));
 
   const ray = new THREE.Raycaster();
   canvas.addEventListener("click", e => {
@@ -271,129 +221,51 @@
       x: (e.clientX - r.left - canvas.clientLeft) / canvas.clientWidth * 2 - 1,
       y: -(e.clientY - r.top - canvas.clientTop) / canvas.clientHeight * 2 + 1
     }, camera);
-    if (ray.intersectObject(hero, true).some(h => h.object.isMesh)) {
-      wave = 1.5; target = null;
-      setTimeout(() => dispatchEvent(new Event("advisor-selected")), 600);
-      return;
-    }
-    const hit = ray.intersectObject(floor)[0];
-    if (hit) target = hit.point.setY(0);
+    const s = staff.find(s => ray.intersectObject(s.p.g, true).length);
+    if (!s) return;
+    s.wave = 1.5;
+    setTimeout(() => dispatchEvent(new Event("advisor-selected")), 600);
   });
 
-  const free = (x, z) => x > -9.5 && x < 5.5 && Math.abs(z) < 4.5 &&
-    !obstacles.some(o => Math.abs(x - o[0]) < o[2] && Math.abs(z - o[1]) < o[3]);
-
-  // Monitor Marzuki menyala (chart hiasan, bukan harga sebenar)
-  const sc = document.createElement("canvas");
-  sc.width = 162; sc.height = 92;
-  const g = sc.getContext("2d"), tex = new THREE.CanvasTexture(sc);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.83, 0.48), new THREE.MeshBasicMaterial({ map: tex }));
-  screen.position.set(0, 1.45, -3.132);
-  scene.add(screen);
-  box(0.7, 0.05, 0.25, "#3b3f63", 0, 0.955, -2.72);
-  const candles = Array.from({ length: 16 }, () => Math.random());
-  function drawScreen() {
-    candles.shift(); candles.push(Math.random());
-    g.fillStyle = "#0b1220"; g.fillRect(0, 0, 162, 92);
-    candles.forEach((v, i) => {
-      g.fillStyle = v > 0.45 ? "#4ade9f" : "#ff6b81";
-      g.fillRect(6 + i * 10, 20 + (1 - v) * 40, 6, 10 + v * 18);
-    });
-    tex.needsUpdate = true;
-  }
-  drawScreen();
-  setInterval(drawScreen, 700);
-
-  // Cari laluan balik ke kerusi tanpa langgar perabot
-  const SEAT = { x: 0, z: -2 };
-  function pathToSeat() {
-    const k = (x, z) => x + "," + z;
-    const start = [Math.round(hero.position.x * 2), Math.round(hero.position.z * 2)];
-    const queue = [start], from = { [k(...start)]: null };
-    for (let i = 0; i < queue.length; i++) {
-      const [x, z] = queue[i];
-      if (x === SEAT.x * 2 && z === SEAT.z * 2) {
-        const path = [];
-        for (let n = queue[i]; n; n = from[k(...n)]) path.unshift({ x: n[0] / 2, z: n[1] / 2 });
-        return path;
-      }
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz]) => {
-        const nx = x + dx, nz = z + dz;
-        if (!(k(nx, nz) in from) && free(nx / 2, nz / 2)) { from[k(nx, nz)] = queue[i]; queue.push([nx, nz]); }
-      });
-    }
-    return [SEAT];
-  }
-
-  let sitting = true, path = [], idleSince = 0;
-  hero.position.set(SEAT.x, 0, SEAT.z);
-
+  let last = 0;
   function frame(now) {
     const dt = Math.min((now - last) / 1000 || 0, 0.05), t = now / 1000;
     last = now;
-    const right = !!(keys.KeyD || keys.ArrowRight) - !!(keys.KeyA || keys.ArrowLeft);
-    const down = !!(keys.KeyS || keys.ArrowDown) - !!(keys.KeyW || keys.ArrowUp);
-    const manual = right || down || target;
-    if (manual) { sitting = false; path = []; idleSince = now; }
-    else if (!sitting && !path.length && wave === 0 && now - idleSince > 6000) path = pathToSeat();
-    const goal = target || path[0];
-    let dx = right + down, dz = down - right;
-    if (goal && !right && !down) { dx = goal.x - hero.position.x; dz = goal.z - hero.position.z; }
-    const dist = Math.hypot(dx, dz);
-    let moving = !sitting && dist > 0.08;
-    if (moving) {
-      const step = Math.min(3 * dt, goal && !right && !down ? dist : 3 * dt) / dist;
-      const nx = hero.position.x + dx * step, nz = hero.position.z + dz * step;
-      if (path.length || free(nx, nz)) hero.position.set(nx, 0, nz);
-      else { moving = false; target = null; }
-      hero.rotation.y = Math.atan2(dx, dz);
-    } else if (!sitting) {
-      target = null;
-      if (path.length) {
-        path.shift();
-        if (!path.length) { sitting = true; hero.position.set(SEAT.x, 0, SEAT.z); }
-      }
-      hero.rotation.y = Math.PI / 4;
-    }
-    wave = Math.max(0, wave - dt);
-    bubble.visible = wave > 0;
-    if (sitting) {
-      hero.position.y = 0.25;
-      hero.rotation.y = wave > 0 ? Math.PI / 4 : Math.PI; // pusing bila dipanggil
-    }
-    legs.forEach((l, i) => {
-      l.rotation.x = sitting ? -Math.PI / 2 : 0;
-      l.position.z = sitting ? 0.25 : 0;
-      l.position.y = sitting ? 0.45 : 0.2 + (moving ? Math.max(0, Math.sin(t * 12 + i * Math.PI)) * 0.12 : 0);
+    staff.forEach((s, n) => {
+      s.wave = Math.max(0, s.wave - dt);
+      s.p.arms.forEach((a, i) => a.rotation.x = -1.3 + Math.sin(t * 13 + i * Math.PI + n) * 0.13);
+      s.p.arms[1].rotation.z = s.wave ? 2.5 + Math.sin(t * 14) * 0.3 : 0.2;
+      if (s.wave) s.p.arms[1].rotation.x = 0;
     });
-    arms.forEach((arm, i) => {
-      const typingNow = sitting && wave === 0;
-      arm.rotation.x = typingNow ? -1.3 + Math.sin(t * 14 + i * Math.PI) * 0.12 : 0;
-      arm.rotation.z = typingNow ? (i ? 0.15 : -0.15) : (i ? 0.45 : -0.45);
+    eaters.forEach((p, i) => {
+      const bite = Math.max(0, Math.sin(t * 2 + i * 1.7));
+      p.arms[1].rotation.x = -1.1 - bite * 1.1;
+      p.head.rotation.x = bite * 0.12;
+      p.head.rotation.y = Math.sin(t * 0.5 + i) * 0.25;
     });
-    if (wave > 0) arms[1].rotation.z = 2.4 + Math.sin(t * 14) * 0.3;
-    head.position.y = 1.55 + Math.sin(t * 2.5) * 0.03;
-    cats.forEach((c, n) => {
-      c.tail.rotation.z = Math.sin(t * 2 + n * 2) * 0.4;
-      const p = c.g.position;
-      if (!c.goal && t > c.wait) {
-        const x = Math.random() * 14 - 9, z = Math.random() * 8 - 4;
-        let ok = true;
-        for (let i = 1; i <= 60 && ok; i++) ok = free(p.x + (x - p.x) * i / 60, p.z + (z - p.z) * i / 60);
-        if (ok) c.goal = { x, z };
-      }
-      let walking = false;
-      if (c.goal) {
-        const cx = c.goal.x - p.x, cz = c.goal.z - p.z, d = Math.hypot(cx, cz);
-        if (d < 0.05) { c.goal = null; c.wait = t + 1 + Math.random() * 4; }
-        else {
-          const step = Math.min(d, 0.9 * dt) / d;
-          p.x += cx * step; p.z += cz * step;
-          c.g.rotation.y = Math.atan2(cx, cz);
-          walking = true;
-        }
-      }
-      c.legs.forEach((l, i) => l.position.y = 0.1 + (walking ? Math.max(0, Math.sin(t * 10 + (i % 3 ? Math.PI : 0))) * 0.07 : 0));
+    wok.arms.forEach(a => a.rotation.x = -1.3 + Math.sin(t * 9) * 0.3);
+    flames.forEach((f, i) => f.scale.y = 1 + Math.sin(t * 17 + i * 2) * 0.45);
+    roti.arms.forEach(a => a.rotation.x = -1.5 + Math.sin(t * 6) * 0.35);
+    dough.scale.x = dough.scale.z = 1 + Math.sin(t * 6) * 0.3;
+    cupA.position.y = 1.9 + Math.sin(t * 3) * 0.25;
+    pour.scale.y = cupA.position.y - cupB.position.y;
+    pour.position.y = (cupA.position.y + cupB.position.y) / 2;
+    teh.arms[0].rotation.x = -2.1 - Math.sin(t * 3) * 0.3;
+    steam.forEach(s => {
+      const k = (t * 0.35 + s.o) % 1;
+      s.m.position.set(s.x + Math.sin(k * 6 + s.o * 9) * 0.2, 1.3 + k * 1.8, s.z);
+      s.m.scale.setScalar(0.5 + k * 1.6);
+      s.m.material.opacity = 0.45 * (1 - k);
+    });
+    ballTv.position.set(-7.83, 2.2 + Math.sin(t * 2.3) * 0.4, -3 + Math.sin(t * 1.4) * 0.85);
+    const wx = Math.sin(t * 0.35) * 6;
+    waiter.g.position.set(wx, 0, 1.9);
+    waiter.g.rotation.y = Math.cos(t * 0.35) > 0 ? Math.PI / 2 : -Math.PI / 2;
+    waiter.legs.forEach((l, i) => l.position.y = 0.2 + Math.max(0, Math.sin(t * 9 + i * Math.PI)) * 0.1);
+    cats.forEach((c, i) => {
+      const a = t * 0.25 + i * 3;
+      c.g.position.set(c.x + Math.sin(a) * 1.1, 0, c.z + Math.sin(a * 2) * 0.25);
+      c.g.rotation.y = Math.cos(a) > 0 ? Math.PI / 2 : -Math.PI / 2;
     });
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
