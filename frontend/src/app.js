@@ -57,14 +57,14 @@
   const AGENTS=[
     {name:"Marzuki",tags:["marzuki"],color:"#f2c46d",reply},
     {name:"Analyst",tags:["analyst"],color:"#6fd8ff",reply:async()=>"Saya belum aktif lagi, boss. Nanti saya jaga analisis technical."},
-    {name:"Setup Hunter",tags:["setup","setuphunter","hunter"],color:"#7ee2a8",reply:async()=>"Saya belum aktif lagi, boss. Nanti saya cari setup."}
+    {name:"Lydia",tags:["lydia","setup","setuphunter","hunter"],color:"#7ee2a8",reply:async()=>"Saya belum aktif lagi, boss. Nanti saya cari setup."}
   ];
   async function send(text){
     const clean=text.trim();if(!clean)return;
     addMessage(clean,"user");input.value="";addActivity("Mesej ke team",clean.slice(0,42));
     const tags=(clean.toLowerCase().match(/@[a-z]+/g)||[]).map(t=>t.slice(1));
     const targets=tags.length?AGENTS.filter(g=>g.tags.some(t=>tags.includes(t))):AGENTS;
-    if(!targets.length){addMessage("Takde agent dengan nama tu. Cuba @Marzuki, @Analyst atau @Setup.","assistant");return;}
+    if(!targets.length){addMessage("Takde agent dengan nama tu. Cuba @Marzuki, @Analyst atau @Lydia.","assistant");return;}
     const question=clean.replace(/@setup\s*hunter/ig,"").replace(/@[a-z]+/ig,"").trim();
     for(const g of targets){
       try{addMessage(await g.reply(question),"assistant",g);}
@@ -74,7 +74,7 @@
   }
 
   // Tukar kotak chat jadi group chat
-  document.getElementById("chatTitle").textContent="HQM Team";
+  document.getElementById("chatTitle").textContent="Meja Mamak HQM";
   document.querySelector(".chat-avatar").textContent="HQ";
   const eyebrow=document.querySelector(".chat-person .eyebrow");if(eyebrow)eyebrow.textContent="GROUP CHAT · 3 AGENT";
   input.placeholder="Mesej team, atau @nama";
